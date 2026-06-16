@@ -1,0 +1,106 @@
+export type Role = 'USER' | 'ADMIN'
+
+export interface ApiResult<T> {
+  code: number
+  message: string
+  data: T
+}
+
+export interface PageResult<T> {
+  records: T[]
+  total: number
+  current: number
+  size: number
+}
+
+export interface UserInfo {
+  id: number
+  username: string
+  nickname: string
+  avatar?: string
+  phone?: string
+  email?: string
+  role: Role
+  status: number
+}
+
+export interface LoginResult {
+  token: string
+  userId: number
+  username: string
+  nickname: string
+  role: Role
+}
+
+export interface Category {
+  id: number
+  name: string
+  code?: string
+  sort: number
+  status: number
+  remark?: string
+}
+
+export interface Carousel {
+  id: number
+  title: string
+  subtitle?: string
+  imageUrl: string
+  linkType: 'RESOURCE' | 'ROUTE' | 'URL'
+  linkId?: number
+  linkUrl?: string
+  sort: number
+  status: number
+}
+
+export interface Notice {
+  id: number
+  title: string
+  content: string
+  sort: number
+  status: number
+}
+
+export interface ResourceTypeDict {
+  id: number
+  name: string
+  code: string
+  sort: number
+  status: number
+  remark?: string
+}
+
+export interface TourResource {
+  id: number
+  name: string
+  categoryId: number
+  resourceType: 'SCENIC_SPOT' | 'CULTURAL_STORY'
+  summary?: string
+  detail?: string
+  coverImage?: string
+  imageUrls?: string
+  address?: string
+  longitude?: string
+  latitude?: string
+  recommendSeason?: string
+  suitableCrowd?: string
+  culturalTags?: string
+  viewCount: number
+  sort: number
+  status: number
+}
+
+export interface TourRoute {
+  id: number
+  name: string
+  theme?: string
+  summary?: string
+  detail?: string
+  coverImage?: string
+  duration?: string
+  suitableCrowd?: string
+  recommendSeason?: string
+  sort: number
+  status: number
+  resourceIds?: number[]
+}
