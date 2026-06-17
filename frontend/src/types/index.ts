@@ -74,7 +74,7 @@ export interface TourResource {
   id: number
   name: string
   categoryId: number
-  resourceType: 'SCENIC_SPOT' | 'CULTURAL_STORY'
+  resourceType: 'SCENIC_SPOT' | 'CULTURAL_STORY' | 'STUDY_BASE' | 'HERITAGE_EXPERIENCE' | 'RURAL_SERVICE'
   summary?: string
   detail?: string
   coverImage?: string
@@ -103,4 +103,56 @@ export interface TourRoute {
   sort: number
   status: number
   resourceIds?: number[]
+}
+
+export interface RouteRecommendRequest {
+  interests: string[]
+  duration: string
+  crowd: string
+  season: string
+  transport: string
+}
+
+export interface DistanceTip {
+  fromResourceId: number
+  toResourceId: number
+  distanceKm?: number
+  level: string
+  tip: string
+}
+
+export interface RecommendedStop {
+  resourceId: number
+  name: string
+  summary?: string
+  coverImage?: string
+  address?: string
+  culturalTags?: string
+  longitude?: string
+  latitude?: string
+  sort: number
+}
+
+export interface RecommendedRoute {
+  routeId?: number
+  name: string
+  theme?: string
+  summary?: string
+  duration?: string
+  suitableCrowd?: string
+  recommendSeason?: string
+  matchScore: number
+  matchReasons: string[]
+  resourceStops: RecommendedStop[]
+  distanceTips: DistanceTip[]
+  recommendationText: string
+  generated: boolean
+}
+
+export interface RouteRecommendResponse {
+  requestSummary: string
+  items: RecommendedRoute[]
+  fallbackUsed: boolean
+  aiEnhanced: boolean
+  message?: string
 }

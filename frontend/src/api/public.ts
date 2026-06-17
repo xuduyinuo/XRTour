@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Carousel, Category, Notice, PageResult, TourResource, TourRoute } from '@/types'
+import type { Carousel, Category, Notice, PageResult, RouteRecommendRequest, RouteRecommendResponse, TourResource, TourRoute } from '@/types'
 
 export function publicCategories() {
   return request.get<Category[]>('/public/categories')
@@ -31,4 +31,8 @@ export function publicRouteDetail(id: string | number) {
 
 export function publicRouteResources(id: string | number) {
   return request.get<TourResource[]>(`/public/routes/${id}/resources`)
+}
+
+export function publicRouteRecommendations(data: RouteRecommendRequest) {
+  return request.post<RouteRecommendResponse>('/public/route-recommendations', data)
 }
