@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -30,9 +31,12 @@ class RouteRecommendationContractTest {
         RouteRecommendResponse expected = new RouteRecommendResponse();
         expected.setRequestSummary("自然风光、亲子乡村 / 1天 / 亲子家庭 / 夏季 / 自驾");
         expected.setItems(List.of(new RecommendedRouteVO()));
+        AtomicReference<RouteRecommendRequest> captured = new AtomicReference<>();
 
-        PublicRouteRecommendationController controller = new PublicRouteRecommendationController(
-                recommendationRequest -> expected);
+        PublicRouteRecommendationController controller = new PublicRouteRecommendationController(recommendationRequest -> {
+            captured.set(recommendationRequest);
+            return expected;
+        });
 
         Result<RouteRecommendResponse> result = controller.recommend(request);
 
@@ -45,7 +49,9 @@ class RouteRecommendationContractTest {
         assertThat(recommendMethod.getParameterAnnotations()[0])
                 .anyMatch(annotation -> annotation.annotationType().equals(jakarta.validation.Valid.class))
                 .anyMatch(annotation -> annotation.annotationType().equals(RequestBody.class));
+        assertThat(captured.get()).isSameAs(request);
         assertThat(result.getCode()).isEqualTo(200);
+        assertThat(result.getData()).isSameAs(expected);
         assertThat(result.getData().getRequestSummary()).contains("自然风光");
     }
 
