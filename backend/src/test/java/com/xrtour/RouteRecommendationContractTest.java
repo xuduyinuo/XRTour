@@ -6,7 +6,11 @@ import com.xrtour.vo.RecommendedRouteVO;
 import com.xrtour.vo.RecommendedStopVO;
 import com.xrtour.vo.RouteRecommendResponse;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.beans.factory.ObjectProvider;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -264,6 +268,38 @@ class RouteRecommendationContractTest {
         assertThat(response.getItems().get(0).getRecommendationText()).contains("非遗体验");
     }
 
+    @Test
+    void serviceKeepsRuleTextsWhenAiPolishingFailsAfterPartialSuccess() {
+        RouteRecommendRequest request = recommendationRequest(
+                List.of("自然风光"), "1天", "亲子家庭", "夏季", "自驾");
+        com.xrtour.entity.TourRoute firstRoute = route(
+                4101L, "山水亲子一日游", "自然风光",
+                "山水、生态和亲子研学一日体验。",
+                "上午山水游览，下午生态课堂。",
+                "1天", "亲子家庭", "夏季");
+        com.xrtour.entity.TourRoute secondRoute = route(
+                4102L, "森林自然一日游", "自然风光",
+                "森林、生态和家庭自然教育体验。",
+                "上午森林步道，下午自然教育。",
+                "1天", "亲子家庭", "夏季");
+        List<com.xrtour.entity.TourResource> resources = List.of(
+                resource(3101L, "仙人洞山水课堂", "SCENIC_SPOT", "山水,生态,自然", "亲子家庭", "夏季", "122.982000", "39.884000"),
+                resource(3102L, "仙人洞森林步道", "SCENIC_SPOT", "森林,生态,自然", "亲子家庭", "夏季", "122.985000", "39.886000"));
+        FailingAiRouteRecommendationService service = new FailingAiRouteRecommendationService(
+                List.of(firstRoute, secondRoute), resources);
+
+        RouteRecommendResponse response = service.recommend(request);
+
+        assertThat(response.isAiEnhanced()).isFalse();
+        assertThat(response.getItems()).hasSize(2);
+        assertThat(response.getItems())
+                .extracting(RecommendedRouteVO::getRecommendationText)
+                .allMatch(text -> text.contains("主题聚焦自然风光"));
+        assertThat(response.getItems())
+                .extracting(RecommendedRouteVO::getRecommendationText)
+                .noneMatch(text -> text.contains("AI polished"));
+    }
+
     private RouteRecommendRequest recommendationRequest(List<String> interests, String duration, String crowd, String season, String transport) {
         RouteRecommendRequest request = new RouteRecommendRequest();
         request.setInterests(interests);
@@ -314,6 +350,15 @@ class RouteRecommendationContractTest {
             this.resources = resources;
         }
 
+        TestableRouteRecommendationService(List<com.xrtour.entity.TourRoute> routes,
+                                           List<com.xrtour.entity.TourResource> resources,
+                                           ObjectProvider<ChatModel> chatModelProvider,
+                                           String apiKey) {
+            super(null, null, null, chatModelProvider, null, apiKey);
+            this.routes = routes;
+            this.resources = resources;
+        }
+
         @Override
         protected List<com.xrtour.entity.TourRoute> enabledRoutes() {
             return routes;
@@ -328,5 +373,49 @@ class RouteRecommendationContractTest {
         protected List<com.xrtour.entity.TourResource> resourcesForRoute(Long routeId) {
             return List.of();
         }
+    }
+
+    static class FailingAiRouteRecommendationService extends TestableRouteRecommendationService {
+        private int polishCalls;
+
+        FailingAiRouteRecommendationService(List<com.xrtour.entity.TourRoute> routes, List<com.xrtour.entity.TourResource> resources) {
+            super(routes, resources, chatModelProvider(), "test-api-key");
+        }
+
+        @Override
+        protected String polishRecommendationText(ChatClient chatClient, RouteRecommendRequest request, RecommendedRouteVO route) {
+            polishCalls++;
+            if (polishCalls == 2) {
+                throw new IllegalStateException("AI failed");
+            }
+            return "AI polished " + route.getName();
+        }
+    }
+
+    private static ChatModel fakeChatModel() {
+        return (ChatModel) Proxy.newProxyInstance(
+                ChatModel.class.getClassLoader(),
+                new Class<?>[]{ChatModel.class},
+                (proxy, method, args) -> {
+                    if (method.getDeclaringClass().equals(Object.class)) {
+                        return switch (method.getName()) {
+                            case "toString" -> "fakeChatModel";
+                            case "hashCode" -> System.identityHashCode(proxy);
+                            case "equals" -> proxy == args[0];
+                            default -> null;
+                        };
+                    }
+                    if ("getDefaultOptions".equals(method.getName())) {
+                        return null;
+                    }
+                    throw new UnsupportedOperationException("ChatModel should not be called directly in this test");
+                });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<ChatModel> chatModelProvider() {
+        ObjectProvider<ChatModel> provider = org.mockito.Mockito.mock(ObjectProvider.class);
+        org.mockito.Mockito.when(provider.getIfAvailable()).thenReturn(fakeChatModel());
+        return provider;
     }
 }

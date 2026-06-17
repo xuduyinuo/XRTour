@@ -266,24 +266,39 @@ public class RouteRecommendationServiceImpl implements RouteRecommendationServic
         if (!StringUtils.hasText(apiKey) || chatModel == null) {
             return false;
         }
-        ChatClient chatClient = ChatClient.builder(chatModel).build();
-        boolean changed = false;
+        ChatClient chatClient;
+        try {
+            chatClient = ChatClient.builder(chatModel).build();
+        } catch (Exception ignored) {
+            return false;
+        }
+        List<String> polishedTexts = new ArrayList<>();
         for (RecommendedRouteVO route : routes) {
             try {
-                String text = chatClient.prompt()
-                        .system("你是仙人洞镇文旅路线推荐助手。只能基于输入信息说明适合谁、看什么、怎么组合、文化主题是什么。不要编造票价、营业时间、交通班次或实时路况。")
-                        .user(aiPrompt(request, route))
-                        .call()
-                        .content();
-                if (StringUtils.hasText(text)) {
-                    route.setRecommendationText(text.trim());
-                    changed = true;
-                }
+                polishedTexts.add(polishRecommendationText(chatClient, request, route));
             } catch (Exception ignored) {
-                return changed;
+                return false;
+            }
+        }
+        boolean changed = false;
+        for (int i = 0; i < routes.size(); i++) {
+            String text = polishedTexts.get(i);
+            if (StringUtils.hasText(text)) {
+                routes.get(i).setRecommendationText(text.trim());
+                changed = true;
             }
         }
         return changed;
+    }
+
+    protected String polishRecommendationText(ChatClient chatClient,
+                                              RouteRecommendRequest request,
+                                              RecommendedRouteVO route) {
+        return chatClient.prompt()
+                .system("你是仙人洞镇文旅路线推荐助手。只能基于输入信息说明适合谁、看什么、怎么组合、文化主题是什么。不要编造票价、营业时间、交通班次或实时路况。")
+                .user(aiPrompt(request, route))
+                .call()
+                .content();
     }
 
     private String aiPrompt(RouteRecommendRequest request, RecommendedRouteVO route) {
