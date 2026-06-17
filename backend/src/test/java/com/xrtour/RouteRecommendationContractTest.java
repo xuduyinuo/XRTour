@@ -1,5 +1,7 @@
 package com.xrtour;
 
+import com.xrtour.common.Result;
+import com.xrtour.controller.publicapi.PublicRouteRecommendationController;
 import com.xrtour.dto.RouteRecommendRequest;
 import com.xrtour.vo.DistanceTipVO;
 import com.xrtour.vo.RecommendedRouteVO;
@@ -17,6 +19,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 class RouteRecommendationContractTest {
+    @Test
+    void controllerReturnsServiceRecommendation() {
+        RouteRecommendRequest request = recommendationRequest(
+                List.of("自然风光", "亲子乡村"), "1天", "亲子家庭", "夏季", "自驾");
+        RouteRecommendResponse expected = new RouteRecommendResponse();
+        expected.setRequestSummary("自然风光、亲子乡村 / 1天 / 亲子家庭 / 夏季 / 自驾");
+        expected.setItems(List.of(new RecommendedRouteVO()));
+
+        PublicRouteRecommendationController controller = new PublicRouteRecommendationController(
+                recommendationRequest -> expected);
+
+        Result<RouteRecommendResponse> result = controller.recommend(request);
+
+        assertThat(result.getCode()).isEqualTo(200);
+        assertThat(result.getData().getRequestSummary()).contains("自然风光");
+    }
+
     @Test
     void recommendationModelsStoreStructuredResult() {
         RouteRecommendRequest request = new RouteRecommendRequest();
