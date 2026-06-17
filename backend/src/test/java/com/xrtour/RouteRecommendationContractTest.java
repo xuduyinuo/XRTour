@@ -1,0 +1,60 @@
+package com.xrtour;
+
+import com.xrtour.dto.RouteRecommendRequest;
+import com.xrtour.vo.DistanceTipVO;
+import com.xrtour.vo.RecommendedRouteVO;
+import com.xrtour.vo.RecommendedStopVO;
+import com.xrtour.vo.RouteRecommendResponse;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RouteRecommendationContractTest {
+    @Test
+    void recommendationModelsStoreStructuredResult() {
+        RouteRecommendRequest request = new RouteRecommendRequest();
+        request.setInterests(List.of("自然风光", "亲子乡村"));
+        request.setDuration("1天");
+        request.setCrowd("亲子家庭");
+        request.setSeason("夏季");
+        request.setTransport("自驾");
+
+        RecommendedStopVO stop = new RecommendedStopVO();
+        stop.setResourceId(3001L);
+        stop.setName("仙人洞镇山水秘境");
+        stop.setSummary("山水相依的生态旅游资源");
+        stop.setCulturalTags("山水,生态,研学");
+        stop.setSort(1);
+
+        DistanceTipVO tip = new DistanceTipVO();
+        tip.setFromResourceId(3001L);
+        tip.setToResourceId(3003L);
+        tip.setDistanceKm(2.4);
+        tip.setLevel("较近");
+        tip.setTip("较近，适合连续游览");
+
+        RecommendedRouteVO route = new RecommendedRouteVO();
+        route.setRouteId(4001L);
+        route.setName("山水文化一日游");
+        route.setMatchScore(86);
+        route.setMatchReasons(List.of("命中兴趣：自然风光", "适合人群：亲子家庭"));
+        route.setResourceStops(List.of(stop));
+        route.setDistanceTips(List.of(tip));
+        route.setRecommendationText("适合亲子家庭的一日山水文化路线。");
+        route.setGenerated(false);
+
+        RouteRecommendResponse response = new RouteRecommendResponse();
+        response.setRequestSummary("自然风光、亲子乡村 / 1天 / 亲子家庭 / 夏季 / 自驾");
+        response.setItems(List.of(route));
+        response.setFallbackUsed(false);
+        response.setAiEnhanced(false);
+
+        assertThat(request.getInterests()).contains("自然风光");
+        assertThat(response.getItems()).hasSize(1);
+        assertThat(response.getItems().get(0).getMatchScore()).isEqualTo(86);
+        assertThat(response.getItems().get(0).getResourceStops().get(0).getName()).contains("山水");
+        assertThat(response.getItems().get(0).getDistanceTips().get(0).getLevel()).isEqualTo("较近");
+    }
+}
