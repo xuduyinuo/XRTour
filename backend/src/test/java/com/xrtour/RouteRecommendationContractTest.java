@@ -11,7 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
 
@@ -20,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 class RouteRecommendationContractTest {
     @Test
-    void controllerReturnsServiceRecommendation() {
+    void controllerReturnsServiceRecommendation() throws NoSuchMethodException {
         RouteRecommendRequest request = recommendationRequest(
                 List.of("自然风光", "亲子乡村"), "1天", "亲子家庭", "夏季", "自驾");
         RouteRecommendResponse expected = new RouteRecommendResponse();
@@ -32,6 +36,15 @@ class RouteRecommendationContractTest {
 
         Result<RouteRecommendResponse> result = controller.recommend(request);
 
+        RequestMapping classMapping = PublicRouteRecommendationController.class.getAnnotation(RequestMapping.class);
+        Method recommendMethod = PublicRouteRecommendationController.class.getMethod("recommend", RouteRecommendRequest.class);
+
+        assertThat(classMapping).isNotNull();
+        assertThat(classMapping.value()).containsExactly("/api/public/route-recommendations");
+        assertThat(recommendMethod.getAnnotation(PostMapping.class)).isNotNull();
+        assertThat(recommendMethod.getParameterAnnotations()[0])
+                .anyMatch(annotation -> annotation.annotationType().equals(jakarta.validation.Valid.class))
+                .anyMatch(annotation -> annotation.annotationType().equals(RequestBody.class));
         assertThat(result.getCode()).isEqualTo(200);
         assertThat(result.getData().getRequestSummary()).contains("自然风光");
     }
