@@ -180,6 +180,32 @@ class RouteRecommendationContractTest {
     }
 
     @Test
+    void scorerTreatsMixedNeighborDistancesAsInsufficientTransportData() {
+        com.xrtour.entity.TourRoute route = route(
+                4005L, "混合距离路线", "", "", "", "", "", "");
+        List<com.xrtour.entity.TourResource> mixedDistanceResources = List.of(
+                resource(3013L, "近距离点位一", "SCENIC_SPOT", "", "", "", "122.997000", "39.895000"),
+                resource(3014L, "近距离点位二", "SCENIC_SPOT", "", "", "", "123.012000", "39.902000"),
+                resource(3015L, "未知距离点位三", "SCENIC_SPOT", "", "", "", "bad", "39.910000"));
+
+        com.xrtour.recommendation.RouteRecommendationScorer.ScoreResult walkingScore =
+                com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(
+                        recommendationRequest(List.of(), "", "", "", "步行慢游"),
+                        route,
+                        mixedDistanceResources);
+        com.xrtour.recommendation.RouteRecommendationScorer.ScoreResult transitScore =
+                com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(
+                        recommendationRequest(List.of(), "", "", "", "公交/客运"),
+                        route,
+                        mixedDistanceResources);
+
+        assertThat(walkingScore.score()).isLessThan(10);
+        assertThat(walkingScore.reasons()).noneMatch(reason -> reason.contains("点位较近"));
+        assertThat(transitScore.score()).isLessThan(8);
+        assertThat(transitScore.reasons()).noneMatch(reason -> reason.contains("距离适中"));
+    }
+
+    @Test
     void scorerUsesAccurateReasonForYearRoundSeasonFallback() {
         RouteRecommendRequest request = recommendationRequest(
                 List.of(), "", "", "冬季", "");

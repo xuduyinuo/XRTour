@@ -91,7 +91,7 @@ public final class RouteRecommendationScorer {
     private record TransportMatch(int score, boolean unknownDistance) {
     }
 
-    private record NeighborDistanceSummary(boolean hasValidDistance, double maxDistance) {
+    private record NeighborDistanceSummary(boolean hasCompleteDistance, double maxDistance) {
     }
 
     private static TransportMatch transportMatch(String transport, List<TourResource> resources) {
@@ -103,13 +103,13 @@ public final class RouteRecommendationScorer {
         }
         NeighborDistanceSummary distanceSummary = neighborDistanceSummary(resources);
         if (transport.contains("步行")) {
-            if (!distanceSummary.hasValidDistance()) {
+            if (!distanceSummary.hasCompleteDistance()) {
                 return new TransportMatch(3, true);
             }
             return new TransportMatch(distanceSummary.maxDistance() <= 3 ? 10 : 4, false);
         }
         if (transport.contains("公交") || transport.contains("客运")) {
-            if (!distanceSummary.hasValidDistance()) {
+            if (!distanceSummary.hasCompleteDistance()) {
                 return new TransportMatch(3, true);
             }
             return new TransportMatch(distanceSummary.maxDistance() <= 10 ? 8 : 3, false);
@@ -134,18 +134,20 @@ public final class RouteRecommendationScorer {
     }
 
     private static NeighborDistanceSummary neighborDistanceSummary(List<TourResource> resources) {
+        if (resources.size() < 2) {
+            return new NeighborDistanceSummary(false, 0);
+        }
         double max = 0;
-        boolean hasValidDistance = false;
         for (int i = 0; i < resources.size() - 1; i++) {
             TourResource current = resources.get(i);
             TourResource next = resources.get(i + 1);
             Double distance = DistanceCalculator.distanceKm(current.getLongitude(), current.getLatitude(), next.getLongitude(), next.getLatitude());
-            if (distance != null) {
-                hasValidDistance = true;
-                max = Math.max(max, distance);
+            if (distance == null) {
+                return new NeighborDistanceSummary(false, max);
             }
+            max = Math.max(max, distance);
         }
-        return new NeighborDistanceSummary(hasValidDistance, max);
+        return new NeighborDistanceSummary(true, max);
     }
 
     private static boolean containsAny(String text, String value, List<String> aliases) {
