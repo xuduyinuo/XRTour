@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class RouteRecommendationContractTest {
     @Test
@@ -152,6 +153,68 @@ class RouteRecommendationContractTest {
 
         assertThat(com.xrtour.recommendation.RouteRecommendationScorer.scoreResource(request, heritage))
                 .isGreaterThan(com.xrtour.recommendation.RouteRecommendationScorer.scoreResource(request, coastal));
+    }
+
+    @Test
+    void scorerTreatsUnknownNeighborDistancesAsPartialTransportMatch() {
+        RouteRecommendRequest walkingRequest = recommendationRequest(
+                List.of(), "", "", "", "步行慢游");
+        com.xrtour.entity.TourRoute route = route(
+                4002L, "未知距离路线", "", "", "", "", "", "");
+        List<com.xrtour.entity.TourResource> unknownDistanceResources = List.of(
+                resource(3010L, "点位一", "SCENIC_SPOT", "", "", "", "", "39.895000"),
+                resource(3011L, "点位二", "SCENIC_SPOT", "", "", "", "123.012000", "bad"));
+
+        com.xrtour.recommendation.RouteRecommendationScorer.ScoreResult walkingScore =
+                com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(walkingRequest, route, unknownDistanceResources);
+        com.xrtour.recommendation.RouteRecommendationScorer.ScoreResult transitScore =
+                com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(
+                        recommendationRequest(List.of(), "", "", "", "公交/客运"),
+                        route,
+                        List.of(resource(3012L, "单点路线", "SCENIC_SPOT", "", "", "", "123.012000", "39.902000")));
+
+        assertThat(walkingScore.score()).isLessThan(10);
+        assertThat(walkingScore.reasons()).noneMatch(reason -> reason.contains("点位较近"));
+        assertThat(transitScore.score()).isLessThan(8);
+        assertThat(transitScore.reasons()).noneMatch(reason -> reason.contains("距离适中"));
+    }
+
+    @Test
+    void scorerUsesAccurateReasonForYearRoundSeasonFallback() {
+        RouteRecommendRequest request = recommendationRequest(
+                List.of(), "", "", "冬季", "");
+        com.xrtour.entity.TourRoute route = route(
+                4003L, "全年体验路线", "", "", "", "", "", "全年");
+
+        com.xrtour.recommendation.RouteRecommendationScorer.ScoreResult score =
+                com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(request, route, List.of());
+
+        assertThat(score.score()).isEqualTo(6);
+        assertThat(score.reasons()).contains("季节适配：全年可游");
+        assertThat(score.reasons()).doesNotContain("季节匹配：冬季");
+    }
+
+    @Test
+    void scorerHandlesNullAndEmptyInputsWithoutThrowing() {
+        assertThatCode(() -> com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(null, null, null))
+                .doesNotThrowAnyException();
+        assertThat(com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(null, null, null).score())
+                .isZero();
+        assertThatCode(() -> com.xrtour.recommendation.RouteRecommendationScorer.scoreResource(null, null))
+                .doesNotThrowAnyException();
+        assertThat(com.xrtour.recommendation.RouteRecommendationScorer.scoreResource(null, null))
+                .isZero();
+
+        RouteRecommendRequest request = recommendationRequest(null, null, null, null, null);
+        com.xrtour.entity.TourRoute route = route(
+                4004L, null, null, null, null, null, null, null);
+
+        assertThatCode(() -> com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(
+                request, route, java.util.Arrays.asList((com.xrtour.entity.TourResource) null)))
+                .doesNotThrowAnyException();
+        assertThat(com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(
+                request, route, java.util.Arrays.asList((com.xrtour.entity.TourResource) null)).score())
+                .isZero();
     }
 
     private RouteRecommendRequest recommendationRequest(List<String> interests, String duration, String crowd, String season, String transport) {

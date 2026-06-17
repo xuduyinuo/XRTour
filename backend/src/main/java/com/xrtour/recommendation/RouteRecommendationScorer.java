@@ -18,14 +18,18 @@ public final class RouteRecommendationScorer {
     }
 
     public static ScoreResult scoreRoute(RouteRecommendRequest request, TourRoute route, List<TourResource> resources) {
+        if (request == null || route == null) {
+            return new ScoreResult(0, List.of());
+        }
         int score = 0;
         List<String> reasons = new ArrayList<>();
+        List<TourResource> routeResources = safeResources(resources);
         String routeText = join(route.getName(), route.getTheme(), route.getSummary(), route.getDetail());
-        String resourceText = resources.stream()
+        String resourceText = routeResources.stream()
                 .map(resource -> join(resource.getName(), resource.getResourceType(), resource.getSummary(), resource.getDetail(), resource.getCulturalTags()))
                 .reduce("", (left, right) -> left + " " + right);
 
-        List<String> matchedInterests = request.getInterests().stream()
+        List<String> matchedInterests = safeInterests(request).stream()
                 .filter(interest -> containsAny(routeText + " " + resourceText, interest, interestAliases(interest)))
                 .toList();
         if (!matchedInterests.isEmpty()) {
@@ -38,31 +42,39 @@ public final class RouteRecommendationScorer {
             reasons.add("游览时长匹配：" + request.getDuration());
         }
 
-        String crowdText = join(route.getSuitableCrowd(), resources.stream().map(TourResource::getSuitableCrowd).reduce("", (left, right) -> left + " " + right));
+        String crowdText = join(route.getSuitableCrowd(), routeResources.stream().map(TourResource::getSuitableCrowd).reduce("", (left, right) -> left + " " + right));
         if (containsAny(crowdText, request.getCrowd(), crowdAliases(request.getCrowd()))) {
             score += 15;
             reasons.add("适合人群：" + request.getCrowd());
         }
 
-        String seasonText = join(route.getRecommendSeason(), resources.stream().map(TourResource::getRecommendSeason).reduce("", (left, right) -> left + " " + right));
-        if (containsAny(seasonText, request.getSeason()) || containsAny(seasonText, "全年")) {
-            score += containsAny(seasonText, request.getSeason()) ? 10 : 6;
+        String seasonText = join(route.getRecommendSeason(), routeResources.stream().map(TourResource::getRecommendSeason).reduce("", (left, right) -> left + " " + right));
+        boolean requestedSeasonMatched = containsAny(seasonText, request.getSeason());
+        boolean yearRoundMatched = containsAny(seasonText, "全年");
+        if (requestedSeasonMatched) {
+            score += 10;
             reasons.add("季节匹配：" + request.getSeason());
+        } else if (yearRoundMatched) {
+            score += 6;
+            reasons.add("季节适配：全年可游");
         }
 
-        int transportScore = transportScore(request.getTransport(), resources);
-        score += transportScore;
-        if (transportScore > 0) {
-            reasons.add("交通方式提示：" + transportReason(request.getTransport(), transportScore));
+        TransportMatch transportMatch = transportMatch(request.getTransport(), routeResources);
+        score += transportMatch.score();
+        if (transportMatch.score() > 0) {
+            reasons.add("交通方式提示：" + transportReason(request.getTransport(), transportMatch));
         }
 
         return new ScoreResult(Math.min(100, score), reasons);
     }
 
     public static int scoreResource(RouteRecommendRequest request, TourResource resource) {
+        if (request == null || resource == null) {
+            return 0;
+        }
         int score = 0;
         String text = join(resource.getName(), resource.getResourceType(), resource.getSummary(), resource.getDetail(), resource.getCulturalTags());
-        for (String interest : request.getInterests()) {
+        for (String interest : safeInterests(request)) {
             if (containsAny(text, interest, interestAliases(interest))) {
                 score += 20;
             }
@@ -76,47 +88,64 @@ public final class RouteRecommendationScorer {
         return score;
     }
 
-    private static int transportScore(String transport, List<TourResource> resources) {
-        if (!StringUtils.hasText(transport)) {
-            return 0;
-        }
-        if (transport.contains("自驾") || transport.contains("团队大巴")) {
-            return 10;
-        }
-        if (transport.contains("步行")) {
-            return maxNeighborDistance(resources) <= 3 ? 10 : 4;
-        }
-        if (transport.contains("公交") || transport.contains("客运")) {
-            double distance = maxNeighborDistance(resources);
-            return distance <= 10 ? 8 : 3;
-        }
-        return 5;
+    private record TransportMatch(int score, boolean unknownDistance) {
     }
 
-    private static String transportReason(String transport, int score) {
+    private record NeighborDistanceSummary(boolean hasValidDistance, double maxDistance) {
+    }
+
+    private static TransportMatch transportMatch(String transport, List<TourResource> resources) {
+        if (!StringUtils.hasText(transport)) {
+            return new TransportMatch(0, false);
+        }
+        if (transport.contains("自驾") || transport.contains("团队大巴")) {
+            return new TransportMatch(10, false);
+        }
+        NeighborDistanceSummary distanceSummary = neighborDistanceSummary(resources);
+        if (transport.contains("步行")) {
+            if (!distanceSummary.hasValidDistance()) {
+                return new TransportMatch(3, true);
+            }
+            return new TransportMatch(distanceSummary.maxDistance() <= 3 ? 10 : 4, false);
+        }
+        if (transport.contains("公交") || transport.contains("客运")) {
+            if (!distanceSummary.hasValidDistance()) {
+                return new TransportMatch(3, true);
+            }
+            return new TransportMatch(distanceSummary.maxDistance() <= 10 ? 8 : 3, false);
+        }
+        return new TransportMatch(5, false);
+    }
+
+    private static String transportReason(String transport, TransportMatch match) {
+        if (match.unknownDistance()) {
+            return "距离信息不足，建议确认交通安排";
+        }
         if (transport.contains("自驾") || transport.contains("团队大巴")) {
             return "该交通方式适合串联多个点位";
         }
         if (transport.contains("步行")) {
-            return score >= 8 ? "点位较近，适合慢游" : "部分点位较分散，建议减少停留点";
+            return match.score() >= 8 ? "点位较近，适合慢游" : "部分点位较分散，建议减少停留点";
         }
         if (transport.contains("公交") || transport.contains("客运")) {
-            return score >= 8 ? "点位距离适中，建议预留换乘时间" : "点位较远，建议确认交通安排";
+            return match.score() >= 8 ? "点位距离适中，建议预留换乘时间" : "点位较远，建议确认交通安排";
         }
         return "可按实际交通条件调整";
     }
 
-    private static double maxNeighborDistance(List<TourResource> resources) {
+    private static NeighborDistanceSummary neighborDistanceSummary(List<TourResource> resources) {
         double max = 0;
+        boolean hasValidDistance = false;
         for (int i = 0; i < resources.size() - 1; i++) {
             TourResource current = resources.get(i);
             TourResource next = resources.get(i + 1);
             Double distance = DistanceCalculator.distanceKm(current.getLongitude(), current.getLatitude(), next.getLongitude(), next.getLatitude());
             if (distance != null) {
+                hasValidDistance = true;
                 max = Math.max(max, distance);
             }
         }
-        return max;
+        return new NeighborDistanceSummary(hasValidDistance, max);
     }
 
     private static boolean containsAny(String text, String value, List<String> aliases) {
@@ -139,6 +168,20 @@ public final class RouteRecommendationScorer {
 
     private static String join(String... values) {
         return String.join(" ", Arrays.stream(values).filter(StringUtils::hasText).toList());
+    }
+
+    private static List<TourResource> safeResources(List<TourResource> resources) {
+        if (resources == null) {
+            return List.of();
+        }
+        return resources.stream().filter(resource -> resource != null).toList();
+    }
+
+    private static List<String> safeInterests(RouteRecommendRequest request) {
+        if (request == null || request.getInterests() == null) {
+            return List.of();
+        }
+        return request.getInterests().stream().filter(StringUtils::hasText).toList();
     }
 
     private static List<String> interestAliases(String interest) {
