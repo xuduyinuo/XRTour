@@ -243,6 +243,27 @@ class RouteRecommendationContractTest {
                 .isZero();
     }
 
+    @Test
+    void serviceBuildsGeneratedFallbackWhenRoutesScoreLow() {
+        RouteRecommendRequest request = recommendationRequest(
+                List.of("非遗体验", "满族文化"), "半天", "亲子家庭", "全年", "步行慢游");
+        TestableRouteRecommendationService service = new TestableRouteRecommendationService(
+                List.of(),
+                List.of(
+                        resource(3006L, "仙人洞满族剪纸工坊", "HERITAGE_EXPERIENCE", "非遗,剪纸,满族文化", "亲子家庭、学生团队", "全年", "122.982000", "39.884000"),
+                        resource(3011L, "满族婚俗展示馆", "HERITAGE_EXPERIENCE", "满族婚俗,民俗,展示馆", "文化游客、研学团队、亲子家庭", "全年", "122.978000", "39.889000"),
+                        resource(3013L, "仙人洞民俗节庆广场", "CULTURAL_STORY", "民俗节庆,集市,公共文化", "文化游客、社区游客", "全年", "122.985000", "39.886000")
+                ));
+
+        RouteRecommendResponse response = service.recommend(request);
+
+        assertThat(response.isFallbackUsed()).isTrue();
+        assertThat(response.getItems()).hasSize(1);
+        assertThat(response.getItems().get(0).isGenerated()).isTrue();
+        assertThat(response.getItems().get(0).getResourceStops()).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(response.getItems().get(0).getRecommendationText()).contains("非遗体验");
+    }
+
     private RouteRecommendRequest recommendationRequest(List<String> interests, String duration, String crowd, String season, String transport) {
         RouteRecommendRequest request = new RouteRecommendRequest();
         request.setInterests(interests);
@@ -281,5 +302,31 @@ class RouteRecommendationContractTest {
         resource.setLatitude(latitude);
         resource.setStatus(1);
         return resource;
+    }
+
+    static class TestableRouteRecommendationService extends com.xrtour.service.impl.RouteRecommendationServiceImpl {
+        private final List<com.xrtour.entity.TourRoute> routes;
+        private final List<com.xrtour.entity.TourResource> resources;
+
+        TestableRouteRecommendationService(List<com.xrtour.entity.TourRoute> routes, List<com.xrtour.entity.TourResource> resources) {
+            super(null, null, null, null, null, "");
+            this.routes = routes;
+            this.resources = resources;
+        }
+
+        @Override
+        protected List<com.xrtour.entity.TourRoute> enabledRoutes() {
+            return routes;
+        }
+
+        @Override
+        protected List<com.xrtour.entity.TourResource> enabledResources() {
+            return resources;
+        }
+
+        @Override
+        protected List<com.xrtour.entity.TourResource> resourcesForRoute(Long routeId) {
+            return List.of();
+        }
     }
 }
