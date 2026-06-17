@@ -57,4 +57,33 @@ class RouteRecommendationContractTest {
         assertThat(response.getItems().get(0).getResourceStops().get(0).getName()).contains("山水");
         assertThat(response.getItems().get(0).getDistanceTips().get(0).getLevel()).isEqualTo("较近");
     }
+
+    @Test
+    void distanceCalculatorClassifiesNearMediumFarAndUnknown() {
+        assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(2.9)).isEqualTo("较近");
+        assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(6.0)).isEqualTo("适中");
+        assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(12.0)).isEqualTo("较远");
+        assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(null)).isEqualTo("未知");
+    }
+
+    @Test
+    void distanceCalculatorBuildsReadableTip() {
+        DistanceTipVO near = com.xrtour.recommendation.DistanceCalculator.between(
+                3001L, "122.997000", "39.895000",
+                3003L, "123.012000", "39.902000");
+
+        assertThat(near.getFromResourceId()).isEqualTo(3001L);
+        assertThat(near.getToResourceId()).isEqualTo(3003L);
+        assertThat(near.getDistanceKm()).isGreaterThan(0);
+        assertThat(near.getLevel()).isEqualTo("较近");
+        assertThat(near.getTip()).contains("适合连续游览");
+
+        DistanceTipVO unknown = com.xrtour.recommendation.DistanceCalculator.between(
+                3001L, "", "39.895000",
+                3003L, "123.012000", "bad");
+
+        assertThat(unknown.getDistanceKm()).isNull();
+        assertThat(unknown.getLevel()).isEqualTo("未知");
+        assertThat(unknown.getTip()).contains("暂不可用");
+    }
 }
