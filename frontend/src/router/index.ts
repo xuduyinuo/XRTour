@@ -9,6 +9,7 @@ import ResourceListView from '@/views/public/ResourceListView.vue'
 import ResourceDetailView from '@/views/public/ResourceDetailView.vue'
 import RouteListView from '@/views/public/RouteListView.vue'
 import RouteDetailView from '@/views/public/RouteDetailView.vue'
+import RouteRecommendView from '@/views/public/RouteRecommendView.vue'
 import ProfileView from '@/views/public/ProfileView.vue'
 import DashboardView from '@/views/admin/DashboardView.vue'
 import UserManageView from '@/views/admin/UserManageView.vue'
@@ -36,6 +37,7 @@ const router = createRouter({
         { path: 'resources/:id', component: ResourceDetailView },
         { path: 'routes', component: RouteListView },
         { path: 'routes/:id', component: RouteDetailView },
+        { path: 'recommend', component: RouteRecommendView },
         { path: 'profile', component: ProfileView, meta: { requiresAuth: true } }
       ]
     },
