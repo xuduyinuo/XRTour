@@ -61,7 +61,9 @@ class RouteRecommendationContractTest {
     @Test
     void distanceCalculatorClassifiesNearMediumFarAndUnknown() {
         assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(2.9)).isEqualTo("较近");
+        assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(3.0)).isEqualTo("较近");
         assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(6.0)).isEqualTo("适中");
+        assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(10.0)).isEqualTo("适中");
         assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(12.0)).isEqualTo("较远");
         assertThat(com.xrtour.recommendation.DistanceCalculator.levelForKm(null)).isEqualTo("未知");
     }
@@ -85,5 +87,36 @@ class RouteRecommendationContractTest {
         assertThat(unknown.getDistanceKm()).isNull();
         assertThat(unknown.getLevel()).isEqualTo("未知");
         assertThat(unknown.getTip()).contains("暂不可用");
+    }
+
+    @Test
+    void distanceCalculatorRejectsParseableOutOfRangeCoordinates() {
+        DistanceTipVO invalidLongitude = com.xrtour.recommendation.DistanceCalculator.between(
+                3001L, "999", "39.895000",
+                3003L, "123.012000", "39.902000");
+        DistanceTipVO invalidLatitude = com.xrtour.recommendation.DistanceCalculator.between(
+                3001L, "122.997000", "91",
+                3003L, "123.012000", "39.902000");
+
+        assertThat(com.xrtour.recommendation.DistanceCalculator.distanceKm(
+                "999", "39.895000", "123.012000", "39.902000")).isNull();
+        assertThat(com.xrtour.recommendation.DistanceCalculator.distanceKm(
+                "122.997000", "91", "123.012000", "39.902000")).isNull();
+        assertThat(invalidLongitude.getDistanceKm()).isNull();
+        assertThat(invalidLongitude.getLevel()).isEqualTo("未知");
+        assertThat(invalidLongitude.getTip()).contains("暂不可用");
+        assertThat(invalidLatitude.getDistanceKm()).isNull();
+        assertThat(invalidLatitude.getLevel()).isEqualTo("未知");
+        assertThat(invalidLatitude.getTip()).contains("暂不可用");
+    }
+
+    @Test
+    void distanceCalculatorHandlesAntipodalInputWithoutNan() {
+        Double distance = com.xrtour.recommendation.DistanceCalculator.distanceKm(
+                "0", "0", "180", "0");
+
+        assertThat(distance).isNotNull();
+        assertThat(distance).isGreaterThan(0);
+        assertThat(distance).isNotNaN();
     }
 }

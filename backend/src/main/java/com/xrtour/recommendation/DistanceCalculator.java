@@ -34,19 +34,36 @@ public final class DistanceCalculator {
                     || !StringUtils.hasText(toLongitude) || !StringUtils.hasText(toLatitude)) {
                 return null;
             }
-            double lon1 = Math.toRadians(Double.parseDouble(fromLongitude));
-            double lat1 = Math.toRadians(Double.parseDouble(fromLatitude));
-            double lon2 = Math.toRadians(Double.parseDouble(toLongitude));
-            double lat2 = Math.toRadians(Double.parseDouble(toLatitude));
+            double fromLon = Double.parseDouble(fromLongitude);
+            double fromLat = Double.parseDouble(fromLatitude);
+            double toLon = Double.parseDouble(toLongitude);
+            double toLat = Double.parseDouble(toLatitude);
+            if (!isValidLongitude(fromLon) || !isValidLatitude(fromLat)
+                    || !isValidLongitude(toLon) || !isValidLatitude(toLat)) {
+                return null;
+            }
+            double lon1 = Math.toRadians(fromLon);
+            double lat1 = Math.toRadians(fromLat);
+            double lon2 = Math.toRadians(toLon);
+            double lat2 = Math.toRadians(toLat);
             double latDelta = lat2 - lat1;
             double lonDelta = lon2 - lon1;
             double a = Math.pow(Math.sin(latDelta / 2), 2)
                     + Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin(lonDelta / 2), 2);
-            double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            double clampedA = Math.max(0, Math.min(1, a));
+            double c = 2 * Math.atan2(Math.sqrt(clampedA), Math.sqrt(1 - clampedA));
             return BigDecimal.valueOf(EARTH_RADIUS_KM * c).setScale(1, RoundingMode.HALF_UP).doubleValue();
         } catch (NumberFormatException ex) {
             return null;
         }
+    }
+
+    private static boolean isValidLongitude(double longitude) {
+        return longitude >= -180 && longitude <= 180;
+    }
+
+    private static boolean isValidLatitude(double latitude) {
+        return latitude >= -90 && latitude <= 90;
     }
 
     public static String levelForKm(Double distanceKm) {
