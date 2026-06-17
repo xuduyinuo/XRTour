@@ -119,4 +119,78 @@ class RouteRecommendationContractTest {
         assertThat(distance).isGreaterThan(0);
         assertThat(distance).isNotNaN();
     }
+
+    @Test
+    void scorerRanksRouteByInterestDurationCrowdSeasonAndTransport() {
+        RouteRecommendRequest request = recommendationRequest(
+                List.of("自然风光", "亲子乡村"), "1天", "亲子家庭", "夏季", "自驾");
+        com.xrtour.entity.TourRoute route = route(
+                4001L, "山水文化一日游", "生态研学",
+                "串联自然景观与民族文化内容的一日游线路。",
+                "上午游览山水秘境，下午参观文化展示点。",
+                "1天", "家庭游客、研学团队、亲子家庭", "春季、夏季、秋季");
+        List<com.xrtour.entity.TourResource> resources = List.of(
+                resource(3001L, "仙人洞镇山水秘境", "SCENIC_SPOT", "山水,生态,研学", "家庭游客、研学团队", "春季、夏季、秋季", "122.997000", "39.895000"),
+                resource(3003L, "天门山森林步道", "SCENIC_SPOT", "森林,徒步,自然教育", "徒步爱好者、亲子家庭", "5月-10月", "123.012000", "39.902000"));
+
+        com.xrtour.recommendation.RouteRecommendationScorer.ScoreResult score =
+                com.xrtour.recommendation.RouteRecommendationScorer.scoreRoute(request, route, resources);
+
+        assertThat(score.score()).isGreaterThanOrEqualTo(70);
+        assertThat(score.reasons()).anyMatch(reason -> reason.contains("命中兴趣"));
+        assertThat(score.reasons()).anyMatch(reason -> reason.contains("游览时长"));
+        assertThat(score.reasons()).anyMatch(reason -> reason.contains("适合人群"));
+        assertThat(score.reasons()).anyMatch(reason -> reason.contains("季节匹配"));
+    }
+
+    @Test
+    void scorerScoresGeneratedResourceCandidates() {
+        RouteRecommendRequest request = recommendationRequest(
+                List.of("满族文化", "非遗体验"), "半天", "亲子家庭", "全年", "步行慢游");
+        com.xrtour.entity.TourResource heritage = resource(3006L, "仙人洞满族剪纸工坊", "HERITAGE_EXPERIENCE", "非遗,剪纸,满族文化", "亲子家庭、学生团队", "全年", "122.982000", "39.884000");
+        com.xrtour.entity.TourResource coastal = resource(3009L, "黑岛海岸日出点", "SCENIC_SPOT", "海岸,日出,摄影", "摄影游客、自驾游客", "夏季、秋季", "123.394000", "39.548000");
+
+        assertThat(com.xrtour.recommendation.RouteRecommendationScorer.scoreResource(request, heritage))
+                .isGreaterThan(com.xrtour.recommendation.RouteRecommendationScorer.scoreResource(request, coastal));
+    }
+
+    private RouteRecommendRequest recommendationRequest(List<String> interests, String duration, String crowd, String season, String transport) {
+        RouteRecommendRequest request = new RouteRecommendRequest();
+        request.setInterests(interests);
+        request.setDuration(duration);
+        request.setCrowd(crowd);
+        request.setSeason(season);
+        request.setTransport(transport);
+        return request;
+    }
+
+    private com.xrtour.entity.TourRoute route(Long id, String name, String theme, String summary, String detail, String duration, String crowd, String season) {
+        com.xrtour.entity.TourRoute route = new com.xrtour.entity.TourRoute();
+        route.setId(id);
+        route.setName(name);
+        route.setTheme(theme);
+        route.setSummary(summary);
+        route.setDetail(detail);
+        route.setDuration(duration);
+        route.setSuitableCrowd(crowd);
+        route.setRecommendSeason(season);
+        route.setStatus(1);
+        return route;
+    }
+
+    private com.xrtour.entity.TourResource resource(Long id, String name, String type, String tags, String crowd, String season, String longitude, String latitude) {
+        com.xrtour.entity.TourResource resource = new com.xrtour.entity.TourResource();
+        resource.setId(id);
+        resource.setName(name);
+        resource.setResourceType(type);
+        resource.setSummary(name + "适合文旅体验");
+        resource.setDetail(name + "包含地方文化和游览内容");
+        resource.setCulturalTags(tags);
+        resource.setSuitableCrowd(crowd);
+        resource.setRecommendSeason(season);
+        resource.setLongitude(longitude);
+        resource.setLatitude(latitude);
+        resource.setStatus(1);
+        return resource;
+    }
 }
