@@ -28,12 +28,29 @@
       </div>
       <nav class="blue-nav">
         <div class="blue-nav-inner">
-          <RouterLink to="/">首页</RouterLink>
-          <RouterLink to="/resources">文旅资源</RouterLink>
-          <RouterLink to="/routes">旅游路线</RouterLink>
-          <RouterLink v-for="item in categories" :key="item.id" :to="`/resources?categoryId=${item.id}`">{{ item.name }}</RouterLink>
+          <RouterLink to="/" class="blue-nav-link" :class="{ active: route.path === '/' }">首页</RouterLink>
+          <RouterLink to="/resources" class="blue-nav-link" :class="{ active: route.path.startsWith('/resources') }">文旅资源</RouterLink>
+          <RouterLink to="/routes" class="blue-nav-link" :class="{ active: route.path.startsWith('/routes') }">旅游路线</RouterLink>
+          <RouterLink to="/recommend" class="blue-nav-link" :class="{ active: route.path === '/recommend' }">智能推荐</RouterLink>
+          <RouterLink to="/knowledge" class="blue-nav-link" :class="{ active: route.path.startsWith('/knowledge') }">知识库</RouterLink>
+          <RouterLink to="/ai" class="blue-nav-link" :class="{ active: route.path === '/ai' }">AI 问答</RouterLink>
         </div>
       </nav>
+      <div v-if="showCategoryNav" class="category-nav">
+        <div class="category-nav-inner">
+          <span class="category-nav-label">资源分类</span>
+          <RouterLink to="/resources" class="category-chip" :class="{ active: isAllResourcesActive }">全部资源</RouterLink>
+          <RouterLink
+            v-for="item in categories"
+            :key="item.id"
+            :to="`/resources?categoryId=${item.id}`"
+            class="category-chip"
+            :class="{ active: activeCategoryId === item.id }"
+          >
+            {{ item.name }}
+          </RouterLink>
+        </div>
+      </div>
     </header>
     <main>
       <RouterView />
@@ -55,7 +72,13 @@ const route = useRoute()
 const keyword = ref('')
 const categories = ref<Category[]>([])
 const avatarText = computed(() => auth.user?.nickname?.slice(0, 1) || auth.user?.username?.slice(0, 1) || 'U')
-const searchPlaceholder = computed(() => route.path.startsWith('/routes') ? '搜索旅游路线' : '搜索文旅资源')
+const searchPlaceholder = computed(() => '搜索全站内容')
+const activeCategoryId = computed(() => {
+  const value = typeof route.query.categoryId === 'string' ? Number(route.query.categoryId) : undefined
+  return route.path === '/resources' && Number.isFinite(value) ? value : undefined
+})
+const showCategoryNav = computed(() => route.path.startsWith('/resources'))
+const isAllResourcesActive = computed(() => showCategoryNav.value && !activeCategoryId.value)
 const fallbackCategories: Category[] = [
   { id: 2001, name: '自然景观', code: 'nature', sort: 10, status: 1 },
   { id: 2002, name: '民族文化', code: 'culture', sort: 20, status: 1 },
@@ -83,8 +106,7 @@ function submitSearch() {
     ElMessage.warning('请输入搜索关键词')
     return
   }
-  const targetPath = route.path.startsWith('/routes') ? '/routes' : '/resources'
-  router.push({ path: targetPath, query: { keyword: value } })
+  router.push({ path: '/search', query: { keyword: value } })
 }
 
 function handleUserCommand(command: string) {
