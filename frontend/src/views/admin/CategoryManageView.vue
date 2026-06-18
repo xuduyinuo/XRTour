@@ -6,7 +6,7 @@
       <el-table-column prop="code" label="编码" />
       <el-table-column prop="sort" label="排序" />
       <el-table-column prop="status" label="状态" />
-      <el-table-column label="操作" width="170">
+      <el-table-column label="操作" width="170" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="open(row)">编辑</el-button>
           <el-popconfirm title="确认逻辑删除该分类？" @confirm="remove(row.id)">

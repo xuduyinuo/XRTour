@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { Carousel, Category, Notice, PageResult, ResourceTypeDict, TourResource, TourRoute, UserInfo } from '@/types'
+import type { AiChatLog, Carousel, Category, KnowledgeItem, KnowledgeRelation, Notice, PageResult, ResourceTypeDict, TourResource, TourRoute, UserInfo } from '@/types'
 
 export const adminApi = {
   users: (params: Record<string, unknown>) => request.get<PageResult<UserInfo>>('/admin/users', { params }),
@@ -41,6 +41,35 @@ export const adminApi = {
   deleteRoute: (id: number) => request.delete(`/admin/routes/${id}`),
   routeStatus: (id: number, status: number) => request.put(`/admin/routes/${id}/status`, null, { params: { status } }),
   routeResources: (id: number) => request.get<TourResource[]>(`/admin/routes/${id}/resources`),
+
+  knowledgeItems: (params: Record<string, unknown>) => request.get<PageResult<KnowledgeItem>>('/admin/knowledge/items', { params }),
+  knowledgeItemDetail: (id: number) => request.get<KnowledgeItem>(`/admin/knowledge/items/${id}`),
+  createKnowledgeItem: (data: Partial<KnowledgeItem>) => request.post<KnowledgeItem>('/admin/knowledge/items', data),
+  updateKnowledgeItem: (id: number, data: Partial<KnowledgeItem>) => request.put<KnowledgeItem>(`/admin/knowledge/items/${id}`, data),
+  deleteKnowledgeItem: (id: number) => request.delete(`/admin/knowledge/items/${id}`),
+  knowledgeItemStatus: (id: number, status: number) => request.put(`/admin/knowledge/items/${id}/status`, null, { params: { status } }),
+  knowledgeRelations: (params: Record<string, unknown>) => request.get<KnowledgeRelation[]>('/admin/knowledge/relations', { params }),
+  createKnowledgeRelation: (data: Partial<KnowledgeRelation>) => request.post<KnowledgeRelation>('/admin/knowledge/relations', data),
+  deleteKnowledgeRelation: (id: number) => request.delete(`/admin/knowledge/relations/${id}`),
+  rebuildKnowledgeEmbeddings: () => request.post<{ count: number }>('/admin/knowledge/embeddings/rebuild'),
+  aiChatLogs: (params: Record<string, unknown>) => request.get<PageResult<AiChatLog>>('/admin/ai/chat-logs', { params }),
+  exportAiChatLogs: (params: Record<string, unknown>) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        query.set(key, String(value))
+      }
+    })
+    const token = localStorage.getItem('xrtour_token')
+    return fetch(`/api/admin/ai/chat-logs/export?${query.toString()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    }).then(async (response) => {
+      if (!response.ok) {
+        throw new Error(await response.text())
+      }
+      return response.blob()
+    })
+  },
 
   uploadImage: (file: File) => {
     const form = new FormData()

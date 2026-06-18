@@ -12,7 +12,7 @@
       <el-table-column prop="theme" label="主题" width="130" />
       <el-table-column prop="duration" label="时长" width="120" />
       <el-table-column label="状态" width="120"><template #default="{ row }"><el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="adminApi.routeStatus(row.id, row.status)" /></template></el-table-column>
-      <el-table-column label="操作" width="180">
+      <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="open(row)">编辑</el-button>
           <el-popconfirm title="确认逻辑删除该路线？" @confirm="remove(row.id)">

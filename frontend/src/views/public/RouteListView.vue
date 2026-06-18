@@ -1,6 +1,9 @@
 <template>
   <section class="page-wrap">
-    <div class="toolbar"><h1>旅游路线</h1></div>
+    <div class="toolbar">
+      <h1>旅游路线</h1>
+      <el-button type="primary" @click="$router.push('/recommend')">帮我推荐路线</el-button>
+    </div>
     <div class="card-grid">
       <article v-for="item in list" :key="item.id" class="resource-card" @click="$router.push(`/routes/${item.id}`)">
         <img :src="item.coverImage" alt="" />

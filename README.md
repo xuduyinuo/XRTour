@@ -1,153 +1,179 @@
-# XRTour 文旅资源管理系统
+# XRTour 文旅智能推荐平台
 
-## 1. 项目整体目录结构
+XRTour 是面向仙人洞镇文旅场景建设的前后端分离平台，围绕文旅资源展示、旅游路线推荐、AI 知识问答、知识库管理和后台运营管理提供一体化能力。平台既面向游客提供首页浏览、全站搜索、资源详情、路线详情和智能路线推荐，也面向管理员提供资源、路线、分类、轮播图、通知、知识库、AI 问答日志等内容维护能力。
+
+## 项目预览
+
+### 用户端
+
+![首页](assets/首页.png)
+
+![文旅资源](assets/文旅资源.png)
+
+![旅游路线](assets/旅游路线.png)
+
+![智能推荐](assets/智能推荐.png)
+
+![AI 问答](assets/AI问答.png)
+
+![知识库](assets/知识库.png)
+
+![全站搜索](assets/全站搜索.png)
+
+![登录](assets/登录.png)
+
+### 管理端
+
+![后台管理](assets/后台管理.png)
+
+![文旅资源管理](assets/文旅资源管理.png)
+
+## 核心功能
+
+### 游客端功能
+
+- 首页内容聚合：轮播图、通知公告、热门文旅资源、精品旅游路线。
+- 文旅资源浏览：支持资源列表、详情展示、图集、文化标签、推荐季节、适合人群、地理信息等内容。
+- 旅游路线浏览：展示路线主题、时长、推荐季节、适合人群、路线详情及关联资源。
+- 智能路线推荐：根据兴趣方向、游览时间、同行人群等条件，生成自然风光、满族文化、民族团结、亲子乡村等主题路线推荐，并给出匹配理由。
+- AI 问答：基于知识库内容进行文旅问答，支持流式输出、来源引用、历史记录和会话导出。
+- 知识库浏览：展示地方文化、资源说明、旅游价值、知识关系等内容。
+- 全站搜索：统一检索文旅资源、旅游路线、知识库内容。
+- 账号能力：登录、注册、个人信息维护、头像上传。
+
+### 管理端功能
+
+- Dashboard：使用 ECharts 展示系统信息、发布状态、运营状态等可视化数据。
+- 用户管理：维护平台用户、角色、状态等信息。
+- 分类与类型管理：维护文旅资源分类和资源类型字典。
+- 轮播图管理：配置首页轮播内容，支持关联资源、路线或外部链接。
+- 通知管理：维护首页公告和运营通知。
+- 文旅资源管理：维护资源基础信息、详情内容、图片、经纬度、标签、发布状态。
+- 旅游路线管理：维护路线基础信息、详情、关联资源、发布状态。
+- 知识库管理：维护知识条目、文化意义、旅游价值、来源信息。
+- 知识关系管理：维护知识条目之间的关联关系。
+- AI 问答日志：查看、筛选、导出 AI 问答记录。
+
+## 技术栈
+
+### 前端
+
+- Vue 3
+- TypeScript
+- Vite
+- Vue Router
+- Pinia
+- Element Plus
+- Axios
+- ECharts
+- Leaflet
+
+### 后端
+
+- Java 17
+- Spring Boot 3.3
+- Spring Security
+- JWT
+- MyBatis-Plus
+- MySQL
+- Spring AI Alibaba DashScope
+- 腾讯云 COS
+
+## 项目结构
 
 ```text
 XRTour
-├── backend
+├── assets                         # README 页面截图
+├── backend                        # Spring Boot 后端
 │   ├── pom.xml
-│   └── src/main
-│       ├── java/com/xrtour
-│       │   ├── common
-│       │   ├── config
-│       │   ├── controller
-│       │   │   ├── admin
-│       │   │   └── publicapi
-│       │   ├── dto
-│       │   ├── entity
-│       │   ├── enums
-│       │   ├── exception
-│       │   ├── mapper
-│       │   ├── security
-│       │   ├── service
-│       │   └── vo
-│       └── resources/application.yml
-├── frontend
+│   └── src
+│       ├── main
+│       │   ├── java/com/xrtour
+│       │   │   ├── common         # 统一响应、分页结构等
+│       │   │   ├── config         # 安全、文件、AI 等配置
+│       │   │   ├── controller     # 认证、用户端、管理端接口
+│       │   │   ├── dto            # 请求 DTO
+│       │   │   ├── entity         # 数据库实体
+│       │   │   ├── mapper         # MyBatis-Plus Mapper
+│       │   │   ├── rag            # 知识检索与关键词匹配
+│       │   │   ├── security       # JWT 与权限处理
+│       │   │   ├── service        # 业务接口与实现
+│       │   │   └── vo             # 响应视图对象
+│       │   └── resources
+│       │       └── application.yml
+│       └── test
+├── docs
+│   └── sql
+│       └── schema.sql             # 数据库建表和初始化数据
+├── frontend                       # Vue 前端
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── src
-│       ├── api
-│       ├── components
-│       ├── layout
-│       ├── router
-│       ├── store
-│       ├── styles
-│       ├── types
-│       ├── utils
-│       └── views
+│       ├── api                    # 前后端接口封装
+│       ├── components             # 通用组件
+│       ├── layout                 # 公共端、管理端布局
+│       ├── router                 # 路由配置与守卫
+│       ├── store                  # Pinia 状态
+│       ├── styles                 # 全局样式
+│       ├── types                  # TypeScript 类型
+│       ├── utils                  # 请求、SSE 等工具
+│       └── views                  # 页面视图
 │           ├── admin
 │           ├── auth
 │           ├── error
 │           └── public
-└── docs/sql/schema.sql
+└── README.md
 ```
 
-## 2. 数据库表设计 SQL
+## 数据库说明
 
-SQL 文件在 `docs/sql/schema.sql`，包含：
+数据库脚本位于 `docs/sql/schema.sql`，包含建表语句和初始化数据。主要数据表包括：
 
-- `xrt_user`
-- `xrt_category`
-- `xrt_tour_resource`
-- `xrt_scenic_spot`
-- `xrt_cultural_story`
-- `xrt_tour_route`
-- `xrt_route_resource`
+- `xrt_user`：用户账号
+- `xrt_category`：资源分类
+- `xrt_resource_type`：资源类型字典
+- `xrt_tour_resource`：文旅资源
+- `xrt_scenic_spot`：景点扩展信息
+- `xrt_cultural_story`：文化故事扩展信息
+- `xrt_tour_route`：旅游路线
+- `xrt_route_resource`：路线资源关联
+- `xrt_carousel`：轮播图
+- `xrt_notice`：通知公告
+- `xrt_upload_file`：上传文件记录
+- `xrt_knowledge_item`：知识库条目
+- `xrt_knowledge_relation`：知识关系
+- `xrt_knowledge_embedding`：知识向量
+- `xrt_ai_chat_log`：AI 问答日志
 
-所有业务表都包含 `id`、`create_time`、`update_time`、`deleted`，删除接口均通过 MyBatis-Plus 逻辑删除实现。
+## 环境要求
 
-## 3. 后端核心代码
+- JDK 17+
+- Maven 3.8+
+- Node.js 18+
+- MySQL 8+
 
-后端位于 `backend`，核心能力包括：
+## 启动步骤
 
-- `Result`、`PageResult` 统一响应和分页结构
-- `GlobalExceptionHandler` 统一异常处理
-- Spring Security + JWT 登录状态校验
-- `USER` / `ADMIN` 角色权限控制
-- MyBatis-Plus 逻辑删除、分页、自动填充创建/更新时间
-- 文旅资源、旅游路线、分类、用户后台管理
-- 腾讯云 COS 图片上传，支持 `jpg`、`jpeg`、`png`、`webp`，默认最大 5MB
-
-腾讯云 COS 密钥通过环境变量配置，不写死在代码中：
-
-```bash
-export TENCENT_COS_SECRET_ID="你的 secret id"
-export TENCENT_COS_SECRET_KEY="你的 secret key"
-export TENCENT_COS_BUCKET="xrtour-1327423861"
-export TENCENT_COS_REGION="ap-beijing"
-export TENCENT_COS_DOMAIN="https://xrtour.xuduyinuo.cn"
-```
-
-## 4. 前端核心代码
-
-前端位于 `frontend`，核心能力包括：
-
-- Vue 3 + TypeScript + Pinia + Vue Router
-- Axios 请求/响应拦截器
-- 登录、注册、退出登录、token 持久化
-- 路由守卫、未登录跳转、普通用户访问后台跳转 403
-- 普通用户端：首页、资源列表/详情、路线列表/详情、个人中心
-- 管理员后台：Dashboard、用户管理、分类管理、文旅资源管理、旅游路线管理、图片上传、个人信息
-
-## 5. 前后端接口说明
-
-认证接口：
-
-- `POST /api/auth/login`
-- `POST /api/auth/register`
-- `GET /api/auth/current`
-- `POST /api/auth/logout`
-
-普通用户端接口：
-
-- `GET /api/public/resources`
-- `GET /api/public/resources/{id}`
-- `GET /api/public/routes`
-- `GET /api/public/routes/{id}`
-- `GET /api/public/routes/{id}/resources`
-
-管理员后台接口：
-
-- `GET /api/admin/users`
-- `POST /api/admin/users`
-- `PUT /api/admin/users/{id}`
-- `DELETE /api/admin/users/{id}`
-- `GET /api/admin/categories`
-- `POST /api/admin/categories`
-- `PUT /api/admin/categories/{id}`
-- `DELETE /api/admin/categories/{id}`
-- `GET /api/admin/resources`
-- `POST /api/admin/resources`
-- `PUT /api/admin/resources/{id}`
-- `PUT /api/admin/resources/{id}/status`
-- `DELETE /api/admin/resources/{id}`
-- `GET /api/admin/routes`
-- `POST /api/admin/routes`
-- `PUT /api/admin/routes/{id}`
-- `PUT /api/admin/routes/{id}/status`
-- `GET /api/admin/routes/{id}/resources`
-- `DELETE /api/admin/routes/{id}`
-- `POST /api/admin/upload/image`
-
-## 6. 项目启动步骤
-
-1. 创建数据库并导入脚本：
+### 1. 初始化数据库
 
 ```bash
 mysql -uroot -p < docs/sql/schema.sql
 ```
 
-2. 启动后端：
+### 2. 启动后端
 
 ```bash
 cd backend
-export MYSQL_URL="jdbc:mysql://localhost:3306/xrtour?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
-export MYSQL_USERNAME="root"
-export MYSQL_PASSWORD="root"
 mvn spring-boot:run
 ```
 
-3. 启动前端：
+后端默认运行在：
+
+```text
+http://localhost:8080
+```
+
+### 3. 启动前端
 
 ```bash
 cd frontend
@@ -155,22 +181,30 @@ npm install
 npm run dev
 ```
 
-默认访问：
+前端默认运行在：
 
-- 前端：`http://localhost:5173`
-- 后端：`http://localhost:8080`
+```text
+http://localhost:5173
+```
 
-初始化账号：
+## 腾讯云与AI配置
 
-- 管理员：`admin / admin123`
-- 普通用户：`user / admin123`
+相关配置已在application.yml文件中有示例。
 
-## 7. 后续可扩展 AI 模块的位置说明
 
-后续 AI 问答、RAG、知识图谱和智能推荐模块可新增：
 
-- 后端：`com.xrtour.ai`、`com.xrtour.rag`、`com.xrtour.recommendation`
-- 前端：`src/views/ai`、`src/api/ai.ts`
-- 数据库：新增知识库、向量文档、问答日志、推荐结果表
+## 默认账号
 
-当前第一阶段没有接入任何 AI、大模型、RAG、知识图谱或推荐算法。
+```text
+管理员：admin / admin123
+普通用户：user / admin123
+```
+
+## 业务亮点
+
+- 以仙人洞镇文旅资源为核心，覆盖自然观光、满族文化体验、民族团结主题、乡村休闲等多类场景。
+- 智能路线推荐会结合游客兴趣、停留时间和同行人群，输出匹配路线、推荐理由、资源组合和游览提示。
+- AI 问答结合知识库条目和来源引用，帮助游客理解地方文化背景，而不是只展示孤立景点信息。
+- 后台采用统一权限控制和内容发布机制，便于持续维护文旅资源、路线与知识内容。
+- 管理端仪表盘使用图表展示系统状态，让运营数据更直观。
+

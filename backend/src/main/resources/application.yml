@@ -4,8 +4,49 @@ server:
 spring:
   application:
     name: xrtour-backend
+  autoconfigure:
+    exclude:
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeAgentAutoConfiguration
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeAudioSpeechAutoConfiguration
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeAudioTranscriptionAutoConfiguration
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeImageAutoConfiguration
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeVideoAutoConfiguration
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeRerankAutoConfiguration
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeMultimodalEmbeddingAutoConfiguration
   config:
     import: optional:classpath:application-local.yml
+  ai:
+    chat:
+      client:
+        enabled: false
+    dashscope:
+      enabled: ${BAILIAN_AI_ENABLED:false}
+      api-key: ${BAILIAN_API_KEY:}
+      agent:
+        enabled: false
+      audio:
+        speech:
+          enabled: false
+        transcription:
+          enabled: false
+      image:
+        enabled: false
+      video:
+        enabled: false
+      rerank:
+        enabled: false
+      chat:
+        enabled: ${BAILIAN_AI_ENABLED:false}
+        options:
+          model: ${BAILIAN_CHAT_MODEL:qwen-plus}
+          stream: true
+      embedding:
+        enabled: ${BAILIAN_AI_ENABLED:false}
+        options:
+          model: ${BAILIAN_EMBEDDING_MODEL:text-embedding-v4}
+    model:
+      chat: dashscope
+      embedding: dashscope
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: ${MYSQL_URL:jdbc:mysql://localhost:3306/xrtour?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
@@ -38,3 +79,7 @@ xrtour:
     region: ${TENCENT_COS_REGION:}
     domain: ${TENCENT_COS_DOMAIN:}
     max-size-mb: 5
+  ai:
+    chat-model: ${BAILIAN_CHAT_MODEL:qwen-plus}
+    embedding-model: ${BAILIAN_EMBEDDING_MODEL:text-embedding-v4}
+    max-context-items: ${AI_MAX_CONTEXT_ITEMS:5}
