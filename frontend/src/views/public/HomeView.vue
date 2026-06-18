@@ -4,8 +4,8 @@
       <span>{{ noticeText }}</span>
     </div>
     <div class="feature-grid">
-      <el-carousel v-if="carousels.length" class="hero-carousel" height="100%" @change="activeCarousel = $event">
-        <el-carousel-item v-for="item in carousels" :key="item.id">
+      <el-carousel class="hero-carousel" height="390px" @change="activeCarousel = $event">
+        <el-carousel-item v-for="item in visibleCarousels" :key="item.id">
           <div class="hero-card" @click="openCarousel(item)">
             <img :src="item.imageUrl" alt="" />
             <div class="hero-caption">
@@ -69,6 +69,7 @@ const HOT_RESOURCE_COUNT = 2
 const FEATURED_RESOURCE_COUNT = 5
 const FEATURED_ROUTE_COUNT = 5
 const hotItems = ref<Array<{ id: number; name: string; summary?: string; coverImage?: string; type: 'route' | 'resource' }>>([])
+const visibleCarousels = computed(() => carousels.value.length ? carousels.value : fallbackCarousels)
 const noticeText = computed(() => notices.value.length
   ? notices.value.map((item) => `${item.title}：${item.content}`).join('　　')
   : '平台通知：文旅资源数据持续更新中，欢迎浏览最新景点、民族团结故事与精品旅游路线。'

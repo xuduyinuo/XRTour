@@ -14,7 +14,7 @@
         <template #default="{ row }"><el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag></template>
       </el-table-column>
       <el-table-column prop="remark" label="备注" />
-      <el-table-column label="操作" width="170">
+      <el-table-column label="操作" width="170" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="open(row)">编辑</el-button>
           <el-popconfirm title="确认逻辑删除该类型？" @confirm="remove(row.id)">

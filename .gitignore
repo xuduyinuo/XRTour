@@ -24,3 +24,6 @@ frontend/tsconfig.tsbuildinfo
 
 # Temporary files
 tmp/
+
+# Local reference documents
+docs/仙人洞镇-山水秘境 人间仙境.pdf

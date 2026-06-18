@@ -105,6 +105,58 @@ export interface TourRoute {
   resourceIds?: number[]
 }
 
+export interface KnowledgeItem {
+  id: number
+  title: string
+  resourceId?: number
+  categoryId?: number
+  itemType?: string
+  summary?: string
+  content?: string
+  culturalMeaning?: string
+  tourismValue?: string
+  tags?: string
+  sourceName?: string
+  sourceUrl?: string
+  sourceNote?: string
+  sort: number
+  status: number
+}
+
+export interface KnowledgeRelation {
+  id: number
+  sourceItemId: number
+  targetItemId: number
+  relationType: string
+  relationLabel?: string
+  description?: string
+  sort: number
+  status: number
+}
+
+export interface AiChatLog {
+  id: number
+  sessionId?: string
+  userId?: number
+  userName?: string
+  question: string
+  answer?: string
+  recordJson?: string
+  matchedItemIds?: string
+  sourceSnapshot?: string
+  ip?: string
+  createTime?: string
+}
+
+export interface KnowledgeSource {
+  id: number
+  title: string
+  resourceId?: number
+  summary?: string
+  sourceName?: string
+  score?: number
+}
+
 export interface RouteRecommendRequest {
   interests: string[]
   duration: string

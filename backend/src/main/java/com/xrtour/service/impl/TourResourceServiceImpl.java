@@ -23,8 +23,10 @@ public class TourResourceServiceImpl extends ServiceImpl<TourResourceMapper, Tou
 
     @Override
     public TourResource create(ResourceRequest request) {
+        assertNameUnique(request.getName(), null);
         TourResource resource = new TourResource();
         BeanUtils.copyProperties(request, resource);
+        resource.setName(request.getName().trim());
         resource.setViewCount(0L);
         resource.setStatus(resource.getStatus() == null ? 1 : resource.getStatus());
         resource.setSort(resource.getSort() == null ? 0 : resource.getSort());
@@ -39,9 +41,11 @@ public class TourResourceServiceImpl extends ServiceImpl<TourResourceMapper, Tou
         if (resource == null) {
             throw new BizException("文旅资源不存在");
         }
+        assertNameUnique(request.getName(), id);
         TourResource updated = new TourResource();
         BeanUtils.copyProperties(request, updated);
         updated.setId(id);
+        updated.setName(request.getName().trim());
         updateById(updated);
         persistImages(request);
         return getById(id);
@@ -73,5 +77,18 @@ public class TourResourceServiceImpl extends ServiceImpl<TourResourceMapper, Tou
     private void persistImages(ResourceRequest request) {
         uploadService.markPersistent(Collections.singletonList(request.getCoverImage()));
         uploadService.markPersistent(request.getImageUrls());
+    }
+
+    private void assertNameUnique(String name, Long ignoreId) {
+        String value = name == null ? "" : name.trim();
+        if (value.isEmpty()) {
+            return;
+        }
+        Long count = count(Wrappers.<TourResource>lambdaQuery()
+                .eq(TourResource::getName, value)
+                .ne(ignoreId != null, TourResource::getId, ignoreId));
+        if (count > 0) {
+            throw new BizException("文旅资源名称已存在");
+        }
     }
 }

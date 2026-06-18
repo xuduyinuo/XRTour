@@ -195,6 +195,80 @@ CREATE TABLE IF NOT EXISTS xrt_upload_file (
   KEY idx_upload_file_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='上传文件生命周期表';
 
+CREATE TABLE IF NOT EXISTS xrt_knowledge_item (
+  id BIGINT PRIMARY KEY,
+  title VARCHAR(128) NOT NULL,
+  resource_id BIGINT DEFAULT NULL,
+  category_id BIGINT DEFAULT NULL,
+  item_type VARCHAR(64) DEFAULT NULL,
+  summary VARCHAR(500) DEFAULT NULL,
+  content TEXT,
+  cultural_meaning TEXT,
+  tourism_value TEXT,
+  tags VARCHAR(500) DEFAULT NULL,
+  source_name VARCHAR(128) DEFAULT NULL,
+  source_url VARCHAR(500) DEFAULT NULL,
+  source_note VARCHAR(500) DEFAULT NULL,
+  sort INT NOT NULL DEFAULT 0,
+  status TINYINT NOT NULL DEFAULT 1,
+  create_time DATETIME NOT NULL,
+  update_time DATETIME NOT NULL,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  KEY idx_knowledge_resource (resource_id),
+  KEY idx_knowledge_category (category_id),
+  KEY idx_knowledge_status_deleted (status, deleted),
+  KEY idx_knowledge_title (title)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文旅数字化知识条目表';
+
+CREATE TABLE IF NOT EXISTS xrt_knowledge_relation (
+  id BIGINT PRIMARY KEY,
+  source_item_id BIGINT NOT NULL,
+  target_item_id BIGINT NOT NULL,
+  relation_type VARCHAR(64) NOT NULL DEFAULT 'RELATED',
+  relation_label VARCHAR(64) DEFAULT NULL,
+  description VARCHAR(500) DEFAULT NULL,
+  sort INT NOT NULL DEFAULT 0,
+  status TINYINT NOT NULL DEFAULT 1,
+  create_time DATETIME NOT NULL,
+  update_time DATETIME NOT NULL,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  KEY idx_knowledge_relation_source (source_item_id, deleted),
+  KEY idx_knowledge_relation_target (target_item_id, deleted),
+  KEY idx_knowledge_relation_status (status, deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文旅知识图谱关系表';
+
+CREATE TABLE IF NOT EXISTS xrt_knowledge_embedding (
+  id BIGINT PRIMARY KEY,
+  item_id BIGINT NOT NULL,
+  chunk_text TEXT NOT NULL,
+  embedding_json MEDIUMTEXT NOT NULL,
+  embedding_model VARCHAR(128) DEFAULT NULL,
+  content_hash VARCHAR(64) DEFAULT NULL,
+  create_time DATETIME NOT NULL,
+  update_time DATETIME NOT NULL,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  KEY idx_knowledge_embedding_item (item_id, deleted),
+  KEY idx_knowledge_embedding_hash (content_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识库向量分块表';
+
+CREATE TABLE IF NOT EXISTS xrt_ai_chat_log (
+  id BIGINT PRIMARY KEY,
+  session_id VARCHAR(128) DEFAULT NULL,
+  question VARCHAR(800) NOT NULL,
+  answer TEXT,
+  matched_item_ids VARCHAR(500) DEFAULT NULL,
+  source_snapshot TEXT,
+  ip VARCHAR(64) DEFAULT NULL,
+  user_id BIGINT DEFAULT NULL,
+  create_time DATETIME NOT NULL,
+  update_time DATETIME NOT NULL,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  KEY idx_ai_chat_session (session_id),
+  KEY idx_ai_chat_user (user_id, create_time),
+  KEY idx_ai_chat_time (create_time),
+  KEY idx_ai_chat_deleted (deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI文旅问答日志表';
+
 INSERT INTO xrt_user (id, username, password, nickname, role, status, create_time, update_time, deleted)
 VALUES
   (1001, 'admin', '$2b$12$gRJVlGn5w0XSDs/zzvkrEuIuTE4uXP.SJUZ1J8VV04Y1ripWkUDD.', '系统管理员', 'ADMIN', 1, NOW(), NOW(), 0),
@@ -297,3 +371,19 @@ VALUES
   (7004, '森林溪谷路线安全提醒', '参加森林溪谷轻徒步请穿着防滑鞋，雨后注意栈道湿滑并听从现场引导。', 20, 1, NOW(), NOW(), 0),
   (7005, '乡村慢生活线路更新', '乡村慢生活两日游新增湿地观鸟和口述史馆参观点，适合春秋季周末出行。', 10, 1, NOW(), NOW(), 0)
 ON DUPLICATE KEY UPDATE title = VALUES(title), content = VALUES(content), sort = VALUES(sort), status = VALUES(status), update_time = VALUES(update_time);
+
+INSERT INTO xrt_knowledge_item (id, title, resource_id, category_id, item_type, summary, content, cultural_meaning, tourism_value, tags, source_name, source_url, source_note, sort, status, create_time, update_time, deleted)
+VALUES
+  (8001, '仙人洞镇山水秘境知识卡', 3001, 2001, 'SCENIC_KNOWLEDGE', '以山水生态和慢游体验为核心的自然景观知识条目。', '仙人洞镇山水秘境由山地、溪流、林谷和村落景观共同构成，适合开展生态游览、摄影采风和自然研学。', '该资源体现仙人洞镇山水相依、村景共生的地方生态记忆，是理解当地乡村文旅空间的重要入口。', '可作为一日游、研学游和摄影路线的核心节点，适合家庭游客、学生团队和自驾游客。', '山水,生态,研学,摄影', '平台整理资料', NULL, '依据现有文旅资源数据整理', 100, 1, NOW(), NOW(), 0),
+  (8002, '满族剪纸工坊文化解释', 3006, 2005, 'CULTURE_KNOWLEDGE', '围绕满族剪纸纹样、手作体验和非遗传承展开的知识条目。', '仙人洞满族剪纸工坊通过纹样讲解、剪纸体验和作品展示，让游客了解满族民俗审美和地方手工艺。', '剪纸纹样承载祝福、生活记忆和民族审美，是满族文化在日常生活中的可视化表达。', '适合亲子家庭、学生研学和文化游客进行半日体验，可与婚俗展示馆、民俗节庆广场组合成非遗体验线。', '满族文化,非遗,剪纸,手作,研学', '平台整理资料', NULL, '依据现有文旅资源数据整理', 95, 1, NOW(), NOW(), 0),
+  (8003, '民族团结共建故事知识卡', 3002, 2002, 'STORY_KNOWLEDGE', '记录多民族交流交往交融的地方叙事。', '民族团结共建故事以社区互助、节庆互访和志愿服务为线索，呈现多民族居民共同生活、共同发展的实践。', '该故事突出地方社会中的互助传统和共同体意识，有助于游客理解仙人洞镇文化融合的现实基础。', '适合学校研学、主题讲解和民族团结教育活动，可作为文化路线中的讲述节点。', '民族团结,地方叙事,文化传承,研学', '平台整理资料', NULL, '依据现有文旅资源数据整理', 90, 1, NOW(), NOW(), 0),
+  (8004, '民族文化非遗体验线说明', NULL, 2005, 'ROUTE_KNOWLEDGE', '串联民族团结故事、剪纸工坊、婚俗展示和民俗广场的体验型知识条目。', '民族文化非遗体验线适合通过听故事、看展陈、做手作和逛集市的方式理解地方民族文化。', '路线把单点文化资源组织成连续体验，使游客从故事、技艺、礼俗和公共文化生活多个角度理解仙人洞镇。', '适合文化游客、学生团队和亲子家庭，建议安排一天完成，全年均可开展。', '非遗体验,满族文化,民族团结,路线建议', '平台整理资料', NULL, '依据旅游路线数据整理', 85, 1, NOW(), NOW(), 0),
+  (8005, '乡土记忆口述史馆知识卡', 3015, 2002, 'STORY_KNOWLEDGE', '围绕村庄变迁、老照片和村民口述史展开的知识条目。', '乡土记忆口述史馆收集地方人物故事、生产生活物件和村庄变迁记忆，适合慢游参观和访谈式研学。', '口述史让地方文化从静态陈列转化为可讲述、可理解的生活经验，补充了景点介绍中容易缺失的人物记忆。', '适合文化游客、研学团队和地方史兴趣者，可与乡村慢生活两日游结合。', '口述史,乡土记忆,村庄变迁,研学', '平台整理资料', NULL, '依据现有文旅资源数据整理', 80, 1, NOW(), NOW(), 0)
+ON DUPLICATE KEY UPDATE title = VALUES(title), resource_id = VALUES(resource_id), category_id = VALUES(category_id), item_type = VALUES(item_type), summary = VALUES(summary), content = VALUES(content), cultural_meaning = VALUES(cultural_meaning), tourism_value = VALUES(tourism_value), tags = VALUES(tags), source_name = VALUES(source_name), source_url = VALUES(source_url), source_note = VALUES(source_note), sort = VALUES(sort), status = VALUES(status), update_time = VALUES(update_time);
+
+INSERT INTO xrt_knowledge_relation (id, source_item_id, target_item_id, relation_type, relation_label, description, sort, status, create_time, update_time, deleted)
+VALUES
+  (8101, 8002, 8004, 'ROUTE_SUPPORT', '适合纳入路线', '满族剪纸工坊是民族文化非遗体验线的重要体验节点。', 30, 1, NOW(), NOW(), 0),
+  (8102, 8003, 8004, 'THEME_SUPPORT', '支撑主题', '民族团结共建故事为非遗体验线提供地方叙事背景。', 20, 1, NOW(), NOW(), 0),
+  (8103, 8005, 8003, 'RELATED_STORY', '相关故事', '口述史馆可补充民族团结故事中的人物和村庄记忆。', 10, 1, NOW(), NOW(), 0)
+ON DUPLICATE KEY UPDATE source_item_id = VALUES(source_item_id), target_item_id = VALUES(target_item_id), relation_type = VALUES(relation_type), relation_label = VALUES(relation_label), description = VALUES(description), sort = VALUES(sort), status = VALUES(status), update_time = VALUES(update_time);

@@ -34,8 +34,10 @@ public class TourRouteServiceImpl extends ServiceImpl<TourRouteMapper, TourRoute
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TourRoute create(RouteRequest request) {
+        assertNameUnique(request.getName(), null);
         TourRoute route = new TourRoute();
         BeanUtils.copyProperties(request, route);
+        route.setName(request.getName().trim());
         route.setStatus(route.getStatus() == null ? 1 : route.getStatus());
         route.setSort(route.getSort() == null ? 0 : route.getSort());
         save(route);
@@ -51,9 +53,11 @@ public class TourRouteServiceImpl extends ServiceImpl<TourRouteMapper, TourRoute
         if (route == null) {
             throw new BizException("旅游路线不存在");
         }
+        assertNameUnique(request.getName(), id);
         TourRoute updated = new TourRoute();
         BeanUtils.copyProperties(request, updated);
         updated.setId(id);
+        updated.setName(request.getName().trim());
         updateById(updated);
         routeResourceMapper.delete(Wrappers.<RouteResource>lambdaQuery().eq(RouteResource::getRouteId, id));
         bindResources(id, request.getResourceIds());
@@ -95,6 +99,19 @@ public class TourRouteServiceImpl extends ServiceImpl<TourRouteMapper, TourRoute
             relation.setResourceId(resourceIds.get(i));
             relation.setSort(i);
             routeResourceMapper.insert(relation);
+        }
+    }
+
+    private void assertNameUnique(String name, Long ignoreId) {
+        String value = name == null ? "" : name.trim();
+        if (value.isEmpty()) {
+            return;
+        }
+        Long count = count(Wrappers.<TourRoute>lambdaQuery()
+                .eq(TourRoute::getName, value)
+                .ne(ignoreId != null, TourRoute::getId, ignoreId));
+        if (count > 0) {
+            throw new BizException("旅游路线名称已存在");
         }
     }
 }

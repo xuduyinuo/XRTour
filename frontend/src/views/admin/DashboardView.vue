@@ -25,7 +25,7 @@
       </article>
     </div>
 
-    <div class="dashboard-layout">
+    <div class="dashboard-layout dashboard-main-row">
       <section class="dashboard-panel quick-panel">
         <div class="dashboard-panel-head">
           <div>
@@ -41,93 +41,58 @@
         </div>
       </section>
 
-      <section class="dashboard-panel status-panel">
+      <section class="dashboard-panel chart-panel">
         <div class="dashboard-panel-head">
           <div>
             <h2>发布状态</h2>
-            <p>启用内容占比</p>
+            <p>启用内容与未启用内容对比</p>
           </div>
         </div>
-        <div class="status-list">
-          <div v-for="item in statusItems" :key="item.label" class="status-row">
-            <div>
-              <strong>{{ item.label }}</strong>
-              <span>{{ item.enabled }} 启用 / {{ item.total }} 总数</span>
-            </div>
-            <el-progress :percentage="item.percent" :stroke-width="10" :show-text="false" />
-          </div>
-        </div>
+        <div ref="statusChartRef" class="dashboard-chart"></div>
       </section>
     </div>
 
-    <div class="dashboard-layout lower">
-      <section class="dashboard-panel">
+    <div class="dashboard-layout dashboard-chart-layout">
+      <section class="dashboard-panel chart-panel">
         <div class="dashboard-panel-head">
           <div>
-            <h2>最新文旅资源</h2>
-            <p>最近维护的资源内容</p>
+            <h2>系统信息展示</h2>
+            <p>后台核心数据结构分布</p>
           </div>
-          <router-link to="/admin/resources">查看全部</router-link>
         </div>
-        <div class="dashboard-list">
-          <router-link v-for="item in recentResources" :key="item.id" :to="`/resources/${item.id}`" class="dashboard-list-item">
-            <img :src="item.coverImage" alt="" />
-            <div>
-              <strong>{{ item.name }}</strong>
-              <span>{{ resourceTypeName(item.resourceType) }} · {{ item.status === 1 ? '已启用' : '已禁用' }}</span>
-              <p>{{ item.summary || '暂无简介' }}</p>
-            </div>
-          </router-link>
-          <el-empty v-if="!recentResources.length" description="暂无资源" />
-        </div>
+        <div ref="systemChartRef" class="dashboard-chart"></div>
       </section>
 
-      <section class="dashboard-panel">
+      <section class="dashboard-panel chart-panel">
         <div class="dashboard-panel-head">
           <div>
-            <h2>最新旅游路线</h2>
-            <p>线路内容概览</p>
+            <h2>运营状态展示</h2>
+            <p>展示率、内容规模与账号运营概览</p>
           </div>
-          <router-link to="/admin/routes">查看全部</router-link>
         </div>
-        <div class="dashboard-list compact">
-          <router-link v-for="item in recentRoutes" :key="item.id" :to="`/routes/${item.id}`" class="dashboard-list-item">
-            <img :src="item.coverImage" alt="" />
-            <div>
-              <strong>{{ item.name }}</strong>
-              <span>{{ item.theme || '未设置主题' }} · {{ item.status === 1 ? '已启用' : '已禁用' }}</span>
-              <p>{{ item.summary || '暂无简介' }}</p>
+        <div class="operation-panel-body">
+          <div class="operation-grid">
+            <div v-for="item in operationItems" :key="item.label" class="operation-card">
+              <span>{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+              <small>{{ item.tip }}</small>
             </div>
-          </router-link>
-          <el-empty v-if="!recentRoutes.length" description="暂无路线" />
+          </div>
+          <div ref="operationChartRef" class="dashboard-chart compact"></div>
         </div>
       </section>
     </div>
-
-    <section class="dashboard-panel roadmap-panel">
-      <div class="dashboard-panel-head">
-        <div>
-          <h2>建设进度</h2>
-          <p>第一阶段功能完成情况</p>
-        </div>
-      </div>
-      <div class="roadmap-grid">
-        <div v-for="item in roadmap" :key="item.title" class="roadmap-item">
-          <el-tag :type="item.type">{{ item.state }}</el-tag>
-          <strong>{{ item.title }}</strong>
-          <span>{{ item.desc }}</span>
-        </div>
-      </div>
-    </section>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import * as echarts from 'echarts/core'
+import { BarChart, PieChart, RadarChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
 import {
   Bell,
-  Collection,
-  Flag,
   FolderOpened,
   Histogram,
   Picture,
@@ -136,27 +101,40 @@ import {
   Van
 } from '@element-plus/icons-vue'
 import { adminApi } from '@/api/admin'
-import type { Carousel, Category, Notice, ResourceTypeDict, TourResource, TourRoute } from '@/types'
+import { createStatusItems, type DashboardCounts } from './dashboardStats'
+import type { Carousel, Category, Notice } from '@/types'
 
-const stats = reactive({
+echarts.use([BarChart, PieChart, RadarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
+
+const stats = reactive<DashboardCounts>({
   resources: 0,
   routes: 0,
-  users: 0,
   categories: 0,
   carousels: 0,
   notices: 0
 })
-const resources = ref<TourResource[]>([])
-const routes = ref<TourRoute[]>([])
+const enabledStats = reactive<DashboardCounts>({
+  resources: 0,
+  routes: 0,
+  categories: 0,
+  carousels: 0,
+  notices: 0
+})
+const usersTotal = ref(0)
 const categories = ref<Category[]>([])
-const resourceTypes = ref<ResourceTypeDict[]>([])
 const carousels = ref<Carousel[]>([])
 const notices = ref<Notice[]>([])
+const statusChartRef = ref<HTMLDivElement>()
+const systemChartRef = ref<HTMLDivElement>()
+const operationChartRef = ref<HTMLDivElement>()
+let statusChart: echarts.ECharts | undefined
+let systemChart: echarts.ECharts | undefined
+let operationChart: echarts.ECharts | undefined
 
 const statCards = computed(() => [
-  { label: '文旅资源', value: stats.resources, tip: `${enabledResources.value} 个正在前台展示`, icon: Place, tone: 'blue' },
-  { label: '旅游路线', value: stats.routes, tip: `${enabledRoutes.value} 条已启用路线`, icon: Van, tone: 'green' },
-  { label: '用户账号', value: stats.users, tip: '统一账号登录与权限控制', icon: User, tone: 'orange' },
+  { label: '文旅资源', value: stats.resources, tip: `${enabledStats.resources} 个正在前台展示`, icon: Place, tone: 'blue' },
+  { label: '旅游路线', value: stats.routes, tip: `${enabledStats.routes} 条已启用路线`, icon: Van, tone: 'green' },
+  { label: '用户账号', value: usersTotal.value, tip: '统一账号登录与权限控制', icon: User, tone: 'orange' },
   { label: '运营内容', value: stats.carousels + stats.notices, tip: `${stats.carousels} 张轮播 / ${stats.notices} 条通知`, icon: Histogram, tone: 'purple' }
 ])
 
@@ -169,72 +147,179 @@ const quickActions = [
   { label: '用户管理', path: '/admin/users', icon: User }
 ]
 
-const enabledResources = computed(() => resources.value.filter((item) => item.status === 1).length)
-const enabledRoutes = computed(() => routes.value.filter((item) => item.status === 1).length)
-const enabledCategories = computed(() => categories.value.filter((item) => item.status === 1).length)
-const enabledCarousels = computed(() => carousels.value.filter((item) => item.status === 1).length)
-const enabledNotices = computed(() => notices.value.filter((item) => item.status === 1).length)
-const recentResources = computed(() => resources.value.slice(0, 4))
-const recentRoutes = computed(() => routes.value.slice(0, 4))
-
-const statusItems = computed(() => [
-  { label: '文旅资源', enabled: enabledResources.value, total: stats.resources, percent: percent(enabledResources.value, stats.resources) },
-  { label: '旅游路线', enabled: enabledRoutes.value, total: stats.routes, percent: percent(enabledRoutes.value, stats.routes) },
-  { label: '资源分类', enabled: enabledCategories.value, total: stats.categories, percent: percent(enabledCategories.value, stats.categories) },
-  { label: '轮播与通知', enabled: enabledCarousels.value + enabledNotices.value, total: stats.carousels + stats.notices, percent: percent(enabledCarousels.value + enabledNotices.value, stats.carousels + stats.notices) }
+const statusItems = computed(() => createStatusItems({ totals: stats, enabled: enabledStats }))
+const averageEnabledPercent = computed(() => {
+  const valid = statusItems.value.filter((item) => item.total > 0)
+  if (!valid.length) return 0
+  return Math.round(valid.reduce((sum, item) => sum + item.percent, 0) / valid.length)
+})
+const operationItems = computed(() => [
+  { label: '前台展示率', value: `${averageEnabledPercent.value}%`, tip: '多模块平均启用率' },
+  { label: '内容规模', value: stats.resources + stats.routes + stats.categories, tip: '资源 + 路线 + 分类' },
+  { label: '运营素材', value: stats.carousels + stats.notices, tip: '轮播图与通知' },
+  { label: '账号数量', value: usersTotal.value, tip: '平台用户总数' }
 ])
 
-const roadmap = [
-  { title: '基础内容管理', desc: '资源、分类、类型、路线、轮播与通知已接入后台维护。', state: '进行中', type: 'primary' as const },
-  { title: '用户与权限', desc: '普通用户和管理员使用统一登录入口，后台接口按角色控制。', state: '已接入', type: 'success' as const },
-  { title: '云端图片存储', desc: '图片上传至腾讯云 COS，临时文件保存后转正。', state: '已接入', type: 'success' as const },
-  { title: '智能推荐模块', desc: '当前阶段预留扩展位置，后续可接入 AI 推荐和问答。', state: '预留', type: 'warning' as const }
-]
-
-function percent(enabled: number, total: number) {
-  return total ? Math.round((enabled / total) * 100) : 0
-}
-
-function resourceTypeName(code?: string) {
-  return resourceTypes.value.find((item) => item.code === code)?.name || code || '资源'
-}
-
 onMounted(async () => {
-  const [resourcePage, routePage, userPage, categoryList, typeList, carouselPage, noticePage] = await Promise.allSettled([
-    adminApi.resources({ current: 1, size: 6 }),
-    adminApi.routes({ current: 1, size: 6 }),
+  window.addEventListener('resize', resizeCharts)
+  const [
+    resourcePage,
+    enabledResourcePage,
+    routePage,
+    enabledRoutePage,
+    userPage,
+    categoryList,
+    carouselPage,
+    enabledCarouselPage,
+    noticePage,
+    enabledNoticePage
+  ] = await Promise.allSettled([
+    adminApi.resources({ current: 1, size: 1 }),
+    adminApi.resources({ current: 1, size: 1, status: 1 }),
+    adminApi.routes({ current: 1, size: 1 }),
+    adminApi.routes({ current: 1, size: 1, status: 1 }),
     adminApi.users({ current: 1, size: 1 }),
     adminApi.categories(),
-    adminApi.resourceTypes(),
-    adminApi.carousels({ current: 1, size: 20 }),
-    adminApi.notices({ current: 1, size: 20 })
+    adminApi.carousels({ current: 1, size: 1 }),
+    adminApi.carousels({ current: 1, size: 1, status: 1 }),
+    adminApi.notices({ current: 1, size: 1 }),
+    adminApi.notices({ current: 1, size: 1, status: 1 })
   ])
 
   if (resourcePage.status === 'fulfilled') {
-    resources.value = resourcePage.value.records
     stats.resources = resourcePage.value.total
   }
+  if (enabledResourcePage.status === 'fulfilled') {
+    enabledStats.resources = enabledResourcePage.value.total
+  }
   if (routePage.status === 'fulfilled') {
-    routes.value = routePage.value.records
     stats.routes = routePage.value.total
   }
+  if (enabledRoutePage.status === 'fulfilled') {
+    enabledStats.routes = enabledRoutePage.value.total
+  }
   if (userPage.status === 'fulfilled') {
-    stats.users = userPage.value.total
+    usersTotal.value = userPage.value.total
   }
   if (categoryList.status === 'fulfilled') {
     categories.value = categoryList.value
     stats.categories = categoryList.value.length
-  }
-  if (typeList.status === 'fulfilled') {
-    resourceTypes.value = typeList.value
+    enabledStats.categories = categoryList.value.filter((item) => item.status === 1).length
   }
   if (carouselPage.status === 'fulfilled') {
     carousels.value = carouselPage.value.records
     stats.carousels = carouselPage.value.total
   }
+  if (enabledCarouselPage.status === 'fulfilled') {
+    enabledStats.carousels = enabledCarouselPage.value.total
+  }
   if (noticePage.status === 'fulfilled') {
     notices.value = noticePage.value.records
     stats.notices = noticePage.value.total
   }
+  if (enabledNoticePage.status === 'fulfilled') {
+    enabledStats.notices = enabledNoticePage.value.total
+  }
+  await nextTick()
+  renderCharts()
 })
+
+watch([statusItems, operationItems], () => {
+  nextTick(renderCharts)
+}, { deep: true })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', resizeCharts)
+  statusChart?.dispose()
+  systemChart?.dispose()
+  operationChart?.dispose()
+})
+
+function renderCharts() {
+  renderStatusChart()
+  renderSystemChart()
+  renderOperationChart()
+}
+
+function renderStatusChart() {
+  if (!statusChartRef.value) return
+  statusChart ||= echarts.init(statusChartRef.value)
+  statusChart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { bottom: 0 },
+    grid: { left: 16, right: 16, top: 24, bottom: 48, containLabel: true },
+    xAxis: { type: 'category', data: statusItems.value.map((item) => item.label), axisTick: { show: false } },
+    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#edf2f7' } } },
+    series: [
+      { name: '启用', type: 'bar', data: statusItems.value.map((item) => item.enabled), itemStyle: { color: '#2f80ed', borderRadius: [6, 6, 0, 0] } },
+      { name: '未启用', type: 'bar', data: statusItems.value.map((item) => Math.max(item.total - item.enabled, 0)), itemStyle: { color: '#d9e7ff', borderRadius: [6, 6, 0, 0] } }
+    ]
+  })
+}
+
+function renderSystemChart() {
+  if (!systemChartRef.value) return
+  systemChart ||= echarts.init(systemChartRef.value)
+  systemChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { orient: 'vertical', right: 8, top: 'center' },
+    color: ['#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#00a8c8'],
+    series: [
+      {
+        name: '系统数据',
+        type: 'pie',
+        radius: ['48%', '70%'],
+        center: ['38%', '50%'],
+        label: { formatter: '{b}\n{c}' },
+        data: [
+          { name: '文旅资源', value: stats.resources },
+          { name: '旅游路线', value: stats.routes },
+          { name: '资源分类', value: stats.categories },
+          { name: '用户账号', value: usersTotal.value },
+          { name: '运营内容', value: stats.carousels + stats.notices }
+        ]
+      }
+    ]
+  })
+}
+
+function renderOperationChart() {
+  if (!operationChartRef.value) return
+  operationChart ||= echarts.init(operationChartRef.value)
+  operationChart.setOption({
+    tooltip: {},
+    radar: {
+      radius: '70%',
+      indicator: [
+        { name: '资源', max: Math.max(stats.resources, 1) },
+        { name: '路线', max: Math.max(stats.routes, 1) },
+        { name: '分类', max: Math.max(stats.categories, 1) },
+        { name: '轮播', max: Math.max(stats.carousels, 1) },
+        { name: '通知', max: Math.max(stats.notices, 1) }
+      ],
+      splitArea: { areaStyle: { color: ['#f8fbff', '#eef6ff'] } }
+    },
+    series: [
+      {
+        name: '启用数量',
+        type: 'radar',
+        data: [
+          {
+            value: [enabledStats.resources, enabledStats.routes, enabledStats.categories, enabledStats.carousels, enabledStats.notices],
+            name: '启用数量',
+            areaStyle: { color: 'rgba(47, 128, 237, .24)' },
+            lineStyle: { color: '#2f80ed' },
+            itemStyle: { color: '#2f80ed' }
+          }
+        ]
+      }
+    ]
+  })
+}
+
+function resizeCharts() {
+  statusChart?.resize()
+  systemChart?.resize()
+  operationChart?.resize()
+}
 </script>

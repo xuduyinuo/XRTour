@@ -20,7 +20,7 @@
       </el-table-column>
       <el-table-column prop="viewCount" label="浏览量" width="100" />
       <el-table-column label="状态" width="120"><template #default="{ row }"><el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="adminApi.resourceStatus(row.id, row.status)" /></template></el-table-column>
-      <el-table-column label="操作" width="180">
+      <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="open(row)">编辑</el-button>
           <el-popconfirm title="确认逻辑删除该资源？" @confirm="remove(row.id)">
