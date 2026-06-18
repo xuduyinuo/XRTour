@@ -18,6 +18,7 @@ import com.xrtour.vo.RouteRecommendResponse;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -40,6 +41,7 @@ public class RouteRecommendationServiceImpl implements RouteRecommendationServic
     private final ObjectProvider<ChatModel> chatModelProvider;
     private final String apiKey;
 
+    @Autowired
     public RouteRecommendationServiceImpl(TourRouteMapper tourRouteMapper,
                                           TourResourceMapper tourResourceMapper,
                                           RouteResourceMapper routeResourceMapper,

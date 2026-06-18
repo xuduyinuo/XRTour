@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,6 +25,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 class RouteRecommendationContractTest {
+    @Test
+    void routeRecommendationServiceMarksSpringConstructorForInjection() throws NoSuchMethodException {
+        java.lang.reflect.Constructor<com.xrtour.service.impl.RouteRecommendationServiceImpl> constructor =
+                com.xrtour.service.impl.RouteRecommendationServiceImpl.class.getConstructor(
+                        com.xrtour.mapper.TourRouteMapper.class,
+                        com.xrtour.mapper.TourResourceMapper.class,
+                        com.xrtour.mapper.RouteResourceMapper.class,
+                        ObjectProvider.class,
+                        String.class);
+
+        assertThat(constructor.getAnnotation(Autowired.class)).isNotNull();
+    }
+
     @Test
     void controllerReturnsServiceRecommendation() throws NoSuchMethodException {
         RouteRecommendRequest request = recommendationRequest(
