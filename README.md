@@ -102,9 +102,6 @@ XRTour
 │       │   └── resources
 │       │       └── application.yml
 │       └── test
-├── docs
-│   └── sql
-│       └── schema.sql             # 数据库建表和初始化数据
 ├── frontend                       # Vue 前端
 │   ├── package.json
 │   ├── vite.config.ts
@@ -122,12 +119,14 @@ XRTour
 │           ├── auth
 │           ├── error
 │           └── public
+├── sql
+│   └── schema.sql                 # 数据库建表和初始化数据
 └── README.md
 ```
 
 ## 数据库说明
 
-数据库脚本位于 `docs/sql/schema.sql`，包含建表语句和初始化数据。主要数据表包括：
+数据库脚本位于 `sql/schema.sql`，包含建表语句和初始化数据。主要数据表包括：
 
 - `xrt_user`：用户账号
 - `xrt_category`：资源分类
@@ -157,7 +156,7 @@ XRTour
 ### 1. 初始化数据库
 
 ```bash
-mysql -uroot -p < docs/sql/schema.sql
+mysql -uroot -p < sql/schema.sql
 ```
 
 ### 2. 启动后端
@@ -207,4 +206,3 @@ http://localhost:5173
 - AI 问答结合知识库条目和来源引用，帮助游客理解地方文化背景，而不是只展示孤立景点信息。
 - 后台采用统一权限控制和内容发布机制，便于持续维护文旅资源、路线与知识内容。
 - 管理端仪表盘使用图表展示系统状态，让运营数据更直观。
-
