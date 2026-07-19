@@ -93,6 +93,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { CanvasRenderer } from 'echarts/renderers'
 import {
   Bell,
+  Share,
   FolderOpened,
   Histogram,
   Picture,
@@ -144,6 +145,7 @@ const quickActions = [
   { label: '分类管理', path: '/admin/categories', icon: FolderOpened },
   { label: '轮播图', path: '/admin/carousels', icon: Picture },
   { label: '通知管理', path: '/admin/notices', icon: Bell },
+  { label: '知识图谱', path: '/admin/knowledge-graph', icon: Share },
   { label: '用户管理', path: '/admin/users', icon: User }
 ]
 

@@ -32,7 +32,8 @@
           <RouterLink to="/resources" class="blue-nav-link" :class="{ active: route.path.startsWith('/resources') }">文旅资源</RouterLink>
           <RouterLink to="/routes" class="blue-nav-link" :class="{ active: route.path.startsWith('/routes') }">旅游路线</RouterLink>
           <RouterLink to="/recommend" class="blue-nav-link" :class="{ active: route.path === '/recommend' }">智能推荐</RouterLink>
-          <RouterLink to="/knowledge" class="blue-nav-link" :class="{ active: route.path.startsWith('/knowledge') }">知识库</RouterLink>
+          <RouterLink to="/knowledge" class="blue-nav-link" :class="{ active: route.path === '/knowledge' || route.path.startsWith('/knowledge/') }">知识库</RouterLink>
+          <RouterLink to="/knowledge-graph" class="blue-nav-link" :class="{ active: route.path === '/knowledge-graph' }">知识图谱</RouterLink>
           <RouterLink to="/ai" class="blue-nav-link" :class="{ active: route.path === '/ai' }">AI 问答</RouterLink>
         </div>
       </nav>

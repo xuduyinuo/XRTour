@@ -11,32 +11,48 @@
 
     <div class="recommend-layout">
       <form class="recommend-panel" @submit.prevent="submit">
-        <label>兴趣方向</label>
-        <el-checkbox-group v-model="form.interests" class="choice-grid">
-          <el-checkbox-button v-for="item in interestOptions" :key="item" :label="item" />
-        </el-checkbox-group>
+        <div class="recommend-field interest-field">
+          <label>兴趣方向</label>
+          <el-checkbox-group v-model="form.interests" class="choice-grid">
+            <el-checkbox-button v-for="item in interestOptions" :key="item" :label="item" />
+          </el-checkbox-group>
+        </div>
 
-        <label>游览时长</label>
-        <el-radio-group v-model="form.duration" class="inline-choice">
-          <el-radio-button v-for="item in durationOptions" :key="item" :label="item" />
-        </el-radio-group>
+        <div class="recommend-field duration-field">
+          <label>游览时长</label>
+          <el-radio-group v-model="form.duration" class="inline-choice">
+            <el-radio-button v-for="item in durationOptions" :key="item" :label="item" />
+          </el-radio-group>
+        </div>
 
-        <label>同行人群</label>
-        <el-select v-model="form.crowd" class="full-select" placeholder="选择同行人群">
-          <el-option v-for="item in crowdOptions" :key="item" :label="item" :value="item" />
-        </el-select>
+        <div class="recommend-field crowd-field">
+          <label>同行人群</label>
+          <el-select v-model="form.crowd" class="full-select" placeholder="选择同行人群">
+            <el-option v-for="item in crowdOptions" :key="item" :label="item" :value="item" />
+          </el-select>
+        </div>
 
-        <label>出行季节</label>
-        <el-select v-model="form.season" class="full-select" placeholder="选择季节">
-          <el-option v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
-        </el-select>
+        <div class="recommend-field season-field">
+          <label>出行季节</label>
+          <el-select v-model="form.season" class="full-select" placeholder="选择季节">
+            <el-option v-for="item in seasonOptions" :key="item" :label="item" :value="item" />
+          </el-select>
+        </div>
 
-        <label>交通方式</label>
-        <el-radio-group v-model="form.transport" class="inline-choice">
-          <el-radio-button v-for="item in transportOptions" :key="item" :label="item" />
-        </el-radio-group>
+        <div class="recommend-field transport-field">
+          <label>交通方式</label>
+          <el-radio-group v-model="form.transport" class="inline-choice">
+            <el-radio-button v-for="item in transportOptions" :key="item" :label="item" />
+          </el-radio-group>
+        </div>
 
-        <el-button type="primary" native-type="submit" :loading="loading">生成推荐</el-button>
+        <div class="recommend-submit">
+          <div>
+            <strong>生成方案</strong>
+            <span>按当前偏好生成下方路线建议</span>
+          </div>
+          <el-button type="primary" native-type="submit" :loading="loading">生成推荐</el-button>
+        </div>
       </form>
 
       <div class="recommend-results">
@@ -164,22 +180,41 @@ async function submit() {
 
 .recommend-layout {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
+  grid-template-columns: 1fr;
+  gap: 16px;
 }
 
 .recommend-panel {
-  height: auto;
-  min-height: 0;
   display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    "interest interest interest interest duration duration crowd crowd season season submit submit"
+    "transport transport transport transport transport transport transport transport transport transport submit submit";
   gap: 12px;
+  align-items: stretch;
   padding: 18px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background: #fff;
   overflow: visible;
 }
+
+.recommend-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e7edf6;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+.interest-field { grid-area: interest; }
+.duration-field { grid-area: duration; }
+.crowd-field { grid-area: crowd; }
+.season-field { grid-area: season; }
+.transport-field { grid-area: transport; }
 
 .recommend-panel label {
   color: #1f2937;
@@ -210,6 +245,48 @@ async function submit() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.interest-field .choice-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.transport-field .inline-choice {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.recommend-submit {
+  grid-area: submit;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #e7edf6;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+.recommend-submit strong {
+  display: block;
+  color: #1f2937;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.recommend-submit span {
+  display: block;
+  margin-top: 6px;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.recommend-submit .el-button {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  font-weight: 700;
 }
 
 .recommend-results {
@@ -340,6 +417,30 @@ async function submit() {
 
   .recommend-layout {
     grid-template-columns: 1fr;
+  }
+
+  .recommend-panel {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "interest"
+      "duration"
+      "crowd"
+      "season"
+      "transport"
+      "submit";
+  }
+
+  .interest-field .choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .transport-field .inline-choice {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recommend-submit .el-button {
+    width: 100%;
+    min-height: 52px;
   }
 
   .recommend-card-head {

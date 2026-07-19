@@ -1,16 +1,27 @@
 <template>
   <section class="ai-chat-page">
-    <div class="ai-chat-shell">
-      <aside class="ai-chat-aside">
+    <div class="ai-workbench">
+      <aside class="ai-workbench-left">
         <div class="ai-chat-badge">XRTour AI</div>
-        <h1>仙人洞镇文旅知识助手</h1>
-        <p>围绕景点介绍、满族文化、非遗体验、民族团结故事和游览建议进行问答。</p>
-        <div class="ai-chat-hints">
+        <h1>共同体意识文旅知识工作台</h1>
+        <p>围绕交流交往交融、民族团结故事、满族非遗、研学路线和游览建议进行问答。</p>
+        <el-button type="primary" @click="newChat">新建对话</el-button>
+        <div class="ai-topic-group">
+          <span>主题入口</span>
           <button v-for="item in suggestions" :key="item" type="button" @click="useSuggestion(item)">{{ item }}</button>
         </div>
       </aside>
 
-      <div class="ai-chat-main">
+      <main class="ai-chat-main">
+        <div class="chat-workbench-head">
+          <div>
+            <h2>AI 问答</h2>
+            <p>回答将优先基于本地知识库，并在右侧展示参考来源与相关知识关系。</p>
+          </div>
+          <div class="chat-actions">
+            <el-button :disabled="messages.length <= 1" @click="exportCurrentChat">导出对话</el-button>
+          </div>
+        </div>
         <div ref="chatWindow" class="chat-window">
           <div v-for="item in messages" :key="item.id" class="chat-row" :class="item.role">
             <div class="chat-avatar">{{ item.role === 'user' ? '我' : 'AI' }}</div>
@@ -27,33 +38,50 @@
           </div>
         </div>
 
-        <div v-if="sources.length" class="source-list">
-          <h3>参考来源</h3>
-          <router-link v-for="item in sources" :key="item.id" :to="`/knowledge/${item.id}`" class="source-card">
-            <strong>{{ item.title }}</strong>
-            <span>{{ item.summary }}</span>
-          </router-link>
-        </div>
-
-        <div class="chat-actions">
-          <el-button @click="newChat">新建对话</el-button>
-          <el-button :disabled="messages.length <= 1" @click="exportCurrentChat">导出当前对话</el-button>
-        </div>
-
         <div class="chat-input">
-          <el-input v-model="question" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="例如：仙人洞镇有哪些适合体验满族文化的内容？" @keyup.ctrl.enter="ask" />
+          <el-input v-model="question" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="例如：民族团结故事如何体现中华民族共同体意识？" @keyup.ctrl.enter="ask" />
           <el-button type="primary" :loading="loading" @click="ask">发送</el-button>
         </div>
-      </div>
+      </main>
+
+      <aside class="ai-insight-panel">
+        <section>
+          <h2>参考来源</h2>
+          <div v-if="sources.length" class="source-stack">
+            <router-link v-for="item in sources" :key="item.id" :to="`/knowledge/${item.id}`" class="source-card">
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.summary }}</span>
+            </router-link>
+          </div>
+          <el-empty v-else description="回答后展示引用来源" />
+        </section>
+
+        <section>
+          <h2>相关知识关系</h2>
+          <div v-if="relatedRelations.length" class="relation-stack">
+            <article v-for="item in relatedRelations" :key="item.id">
+              <el-tag size="small">{{ item.relationLabel || item.relationType }}</el-tag>
+              <p>{{ item.description || '暂无关系说明' }}</p>
+            </article>
+          </div>
+          <el-empty v-else description="暂无相关关系" />
+        </section>
+
+        <section>
+          <h2>继续追问</h2>
+          <button v-for="item in followUps" :key="item" class="follow-up-button" type="button" @click="useSuggestion(item)">{{ item }}</button>
+        </section>
+      </aside>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { publicAiChatHistory } from '@/api/public'
-import type { AiChatLog, KnowledgeSource } from '@/types'
+import { publicAiChatHistory, publicKnowledgeGraph } from '@/api/public'
+import type { AiChatLog, KnowledgeRelation, KnowledgeSource } from '@/types'
 import { parseSseChunk } from '@/utils/sse'
 
 interface ChatMessage {
@@ -64,16 +92,24 @@ interface ChatMessage {
 }
 
 const suggestions = [
-  '仙人洞镇有哪些适合体验满族文化的内容？',
-  '请推荐一条非遗体验路线',
-  '民族团结故事适合怎么讲解？'
+  '民族团结故事如何体现中华民族共同体意识？',
+  '请推荐一条共同体主题研学路线',
+  '满族非遗体验如何讲好交流交往交融？',
+  '仙人洞镇有哪些适合研学讲解的知识点？'
 ]
-const initialMessage: ChatMessage = { id: 1, role: 'assistant', content: '你好，我可以基于仙人洞镇本地知识库回答景点、满族文化、非遗体验和游览建议。' }
+const followUps = [
+  '把回答整理成三分钟讲解词',
+  '推荐可搭配参观的资源',
+  '提炼适合学生研学的问题'
+]
+const initialMessage: ChatMessage = { id: 1, role: 'assistant', content: '你好，我可以基于仙人洞镇本地知识库回答文旅资源、民族团结故事、满族非遗体验和铸牢中华民族共同体意识相关问题。' }
 const SESSION_KEY = 'xrtour_ai_chat_session_id'
 const MESSAGE_KEY_PREFIX = 'xrtour_ai_chat_messages_'
+const route = useRoute()
 const question = ref('')
 const loading = ref(false)
 const sources = ref<KnowledgeSource[]>([])
+const relatedRelations = ref<KnowledgeRelation[]>([])
 const chatWindow = ref<HTMLDivElement>()
 const sessionId = ref(loadSessionId())
 const messages = ref<ChatMessage[]>(loadLocalMessages())
@@ -83,6 +119,11 @@ const currentAssistantText = computed(() => {
 })
 
 onMounted(async () => {
+  if (typeof route.query.q === 'string') {
+    question.value = route.query.q
+  } else if (route.query.topic === 'community') {
+    question.value = suggestions[0]
+  }
   await loadRemoteHistory()
   scrollToBottom()
 })
@@ -101,6 +142,7 @@ async function ask() {
   const assistantIndex = messages.value.length - 1
   question.value = ''
   sources.value = []
+  relatedRelations.value = []
   loading.value = true
   await scrollToBottom()
   try {
@@ -138,8 +180,10 @@ function handleSse(event: string, data: string, assistantIndex: number) {
   } else if (event === 'sources') {
     try {
       sources.value = JSON.parse(data)
+      loadRelatedRelations()
     } catch {
       sources.value = []
+      relatedRelations.value = []
     }
   } else if (event === 'error') {
     updateAssistant(assistantIndex, data)
@@ -154,6 +198,22 @@ function updateAssistant(index: number, delta: string) {
 
 function useSuggestion(value: string) {
   question.value = value
+}
+
+async function loadRelatedRelations() {
+  const sourceIds = sources.value.slice(0, 3).map(item => item.id)
+  if (!sourceIds.length) {
+    relatedRelations.value = []
+    return
+  }
+  try {
+    const relationGroups = await Promise.all(sourceIds.map(id => publicKnowledgeGraph(id).catch(() => [])))
+    const map = new Map<number, KnowledgeRelation>()
+    relationGroups.flat().forEach(item => map.set(item.id, item))
+    relatedRelations.value = [...map.values()].slice(0, 6)
+  } catch {
+    relatedRelations.value = []
+  }
 }
 
 async function loadRemoteHistory() {
@@ -181,6 +241,7 @@ function newChat() {
   localStorage.setItem(SESSION_KEY, sessionId.value)
   messages.value = [{ ...initialMessage, id: Date.now() }]
   sources.value = []
+  relatedRelations.value = []
 }
 
 function exportCurrentChat() {

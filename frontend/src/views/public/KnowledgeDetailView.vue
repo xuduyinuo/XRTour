@@ -21,7 +21,10 @@
       <p>{{ detail.tourismValue }}</p>
     </article>
     <section class="detail-card" v-if="relations.length">
-      <h2>知识关系</h2>
+      <div class="detail-card-head">
+        <h2>知识关系</h2>
+        <el-button type="primary" @click="$router.push({ path: '/knowledge-graph', query: { keyword: detail.title } })">在图谱中查看</el-button>
+      </div>
       <el-timeline>
         <el-timeline-item v-for="item in relations" :key="item.id" :timestamp="item.relationLabel || item.relationType">
           {{ item.description }}

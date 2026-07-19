@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { AiChatLog, Carousel, Category, KnowledgeItem, KnowledgeRelation, Notice, PageResult, RouteRecommendRequest, RouteRecommendResponse, TourResource, TourRoute } from '@/types'
+import type { AiChatLog, Carousel, Category, KnowledgeGraph, KnowledgeItem, KnowledgeRelation, Notice, PageResult, RouteRecommendRequest, RouteRecommendResponse, TourResource, TourRoute } from '@/types'
 
 export function publicCategories() {
   return request.get<Category[]>('/public/categories')
@@ -47,6 +47,10 @@ export function publicKnowledgeDetail(id: string | number) {
 
 export function publicKnowledgeGraph(itemId: string | number) {
   return request.get<KnowledgeRelation[]>('/public/knowledge/graph', { params: { itemId } })
+}
+
+export function publicKnowledgeFullGraph(params: Record<string, unknown>) {
+  return request.get<KnowledgeGraph>('/public/knowledge/graph/full', { params })
 }
 
 export function publicAiChatHistory(sessionId?: string) {

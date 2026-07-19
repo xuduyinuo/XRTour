@@ -13,6 +13,7 @@
         <el-menu-item index="/admin/routes"><el-icon><Guide /></el-icon>旅游路线</el-menu-item>
         <el-menu-item index="/admin/knowledge"><el-icon><Reading /></el-icon>知识库管理</el-menu-item>
         <el-menu-item index="/admin/knowledge-relations"><el-icon><Share /></el-icon>知识关系管理</el-menu-item>
+        <el-menu-item index="/admin/knowledge-graph"><el-icon><Share /></el-icon>知识图谱管理</el-menu-item>
         <el-menu-item index="/admin/ai-chat-logs"><el-icon><ChatDotRound /></el-icon>AI 问答日志</el-menu-item>
         <el-menu-item index="/admin/profile"><el-icon><Setting /></el-icon>个人信息</el-menu-item>
       </el-menu>
@@ -43,6 +44,7 @@ const route = useRoute()
 const auth = useAuthStore()
 const activeMenu = computed(() => {
   if (route.path === '/admin') return '/admin'
+  if (route.path.startsWith('/admin/knowledge-graph')) return '/admin/knowledge-graph'
   if (route.path.startsWith('/admin/knowledge-relations')) return '/admin/knowledge-relations'
   if (route.path.startsWith('/admin/ai-chat-logs')) return '/admin/ai-chat-logs'
   if (route.path.startsWith('/admin/resource-types')) return '/admin/resource-types'

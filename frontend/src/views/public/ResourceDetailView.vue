@@ -15,6 +15,7 @@
         <el-descriptions-item label="文化标签">{{ detail.culturalTags }}</el-descriptions-item>
         <el-descriptions-item label="经纬度">{{ detail.longitude }} / {{ detail.latitude }}</el-descriptions-item>
       </el-descriptions>
+      <MapGuideCard title="资源地图导览" :points="guidePoints" />
       <article class="rich-text">{{ detail.detail }}</article>
       <section v-if="galleryImages.length" class="resource-gallery">
         <h2>景点图库</h2>
@@ -43,6 +44,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import MapGuideCard, { type MapGuidePoint } from '@/components/MapGuideCard.vue'
 import { publicResourceDetail } from '@/api/public'
 import type { TourResource } from '@/types'
 
@@ -51,6 +53,17 @@ const detail = ref<TourResource>()
 const previewVisible = ref(false)
 const previewIndex = ref(0)
 const galleryImages = computed(() => (detail.value?.imageUrls || '').split(',').map((item) => item.trim()).filter(Boolean))
+const guidePoints = computed<MapGuidePoint[]>(() => {
+  if (!detail.value) return []
+  return [{
+    id: detail.value.id,
+    name: detail.value.name,
+    address: detail.value.address,
+    longitude: detail.value.longitude,
+    latitude: detail.value.latitude,
+    coverImage: detail.value.coverImage
+  }]
+})
 function openPreview(index: number) {
   previewIndex.value = index
   previewVisible.value = true

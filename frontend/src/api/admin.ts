@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { AiChatLog, Carousel, Category, KnowledgeItem, KnowledgeRelation, Notice, PageResult, ResourceTypeDict, TourResource, TourRoute, UserInfo } from '@/types'
+import type { AiChatLog, Carousel, Category, KnowledgeGraph, KnowledgeItem, KnowledgeRelation, Notice, PageResult, ResourceTypeDict, TourResource, TourRoute, UserInfo } from '@/types'
 
 export const adminApi = {
   users: (params: Record<string, unknown>) => request.get<PageResult<UserInfo>>('/admin/users', { params }),
@@ -50,7 +50,10 @@ export const adminApi = {
   knowledgeItemStatus: (id: number, status: number) => request.put(`/admin/knowledge/items/${id}/status`, null, { params: { status } }),
   knowledgeRelations: (params: Record<string, unknown>) => request.get<KnowledgeRelation[]>('/admin/knowledge/relations', { params }),
   createKnowledgeRelation: (data: Partial<KnowledgeRelation>) => request.post<KnowledgeRelation>('/admin/knowledge/relations', data),
+  updateKnowledgeRelation: (id: number, data: Partial<KnowledgeRelation>) => request.put<KnowledgeRelation>(`/admin/knowledge/relations/${id}`, data),
+  knowledgeRelationStatus: (id: number, status: number) => request.put(`/admin/knowledge/relations/${id}/status`, null, { params: { status } }),
   deleteKnowledgeRelation: (id: number) => request.delete(`/admin/knowledge/relations/${id}`),
+  knowledgeFullGraph: (params: Record<string, unknown>) => request.get<KnowledgeGraph>('/admin/knowledge/graph/full', { params }),
   rebuildKnowledgeEmbeddings: () => request.post<{ count: number }>('/admin/knowledge/embeddings/rebuild'),
   aiChatLogs: (params: Record<string, unknown>) => request.get<PageResult<AiChatLog>>('/admin/ai/chat-logs', { params }),
   exportAiChatLogs: (params: Record<string, unknown>) => {

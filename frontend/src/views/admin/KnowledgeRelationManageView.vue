@@ -18,8 +18,12 @@
       <el-table-column prop="relationType" label="关系类型" width="150" />
       <el-table-column prop="relationLabel" label="关系名称" width="140" />
       <el-table-column prop="description" label="说明" min-width="260" show-overflow-tooltip />
-      <el-table-column label="操作" width="100" fixed="right">
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }"><el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="adminApi.knowledgeRelationStatus(row.id, row.status)" /></template>
+      </el-table-column>
+      <el-table-column label="操作" width="150" fixed="right">
         <template #default="{ row }">
+          <el-button link type="primary" @click="open(row)">编辑</el-button>
           <el-popconfirm title="确认删除该关系？" @confirm="remove(row.id)">
             <template #reference><el-button link type="danger">删除</el-button></template>
           </el-popconfirm>
@@ -80,8 +84,8 @@ function knowledgeTitle(id?: number) {
   return knowledgeItems.value.find((item) => item.id === id)?.title || `#${id || '-'}`
 }
 
-function open() {
-  Object.assign(form, { id: undefined, sourceItemId: undefined, targetItemId: undefined, relationType: 'RELATED', relationLabel: '相关', description: '', status: 1, sort: 0 })
+function open(row?: KnowledgeRelation) {
+  Object.assign(form, row || { id: undefined, sourceItemId: undefined, targetItemId: undefined, relationType: 'RELATED', relationLabel: '相关', description: '', status: 1, sort: 0 })
   visible.value = true
 }
 
@@ -90,7 +94,8 @@ async function save() {
     ElMessage.warning('请选择源条目和目标条目')
     return
   }
-  await adminApi.createKnowledgeRelation(form)
+  if (form.id) await adminApi.updateKnowledgeRelation(form.id, form)
+  else await adminApi.createKnowledgeRelation(form)
   ElMessage.success('保存成功')
   visible.value = false
   load()

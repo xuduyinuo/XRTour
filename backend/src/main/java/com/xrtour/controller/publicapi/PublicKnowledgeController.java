@@ -8,7 +8,9 @@ import com.xrtour.entity.KnowledgeItem;
 import com.xrtour.entity.KnowledgeRelation;
 import com.xrtour.exception.BizException;
 import com.xrtour.service.KnowledgeItemService;
+import com.xrtour.service.KnowledgeGraphService;
 import com.xrtour.service.KnowledgeRelationService;
+import com.xrtour.vo.KnowledgeGraphVO;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,10 +25,14 @@ import java.util.List;
 public class PublicKnowledgeController {
     private final KnowledgeItemService knowledgeItemService;
     private final KnowledgeRelationService knowledgeRelationService;
+    private final KnowledgeGraphService knowledgeGraphService;
 
-    public PublicKnowledgeController(KnowledgeItemService knowledgeItemService, KnowledgeRelationService knowledgeRelationService) {
+    public PublicKnowledgeController(KnowledgeItemService knowledgeItemService,
+                                     KnowledgeRelationService knowledgeRelationService,
+                                     KnowledgeGraphService knowledgeGraphService) {
         this.knowledgeItemService = knowledgeItemService;
         this.knowledgeRelationService = knowledgeRelationService;
+        this.knowledgeGraphService = knowledgeGraphService;
     }
 
     @GetMapping("/items")
@@ -62,5 +68,12 @@ public class PublicKnowledgeController {
                 .eq(KnowledgeRelation::getStatus, 1)
                 .and(q -> q.eq(KnowledgeRelation::getSourceItemId, itemId).or().eq(KnowledgeRelation::getTargetItemId, itemId))
                 .orderByAsc(KnowledgeRelation::getSort)));
+    }
+
+    @GetMapping("/graph/full")
+    public Result<KnowledgeGraphVO> fullGraph(@RequestParam(required = false) String keyword,
+                                              @RequestParam(required = false) String itemType,
+                                              @RequestParam(required = false) String relationType) {
+        return Result.ok(knowledgeGraphService.graph(true, keyword, itemType, relationType));
     }
 }

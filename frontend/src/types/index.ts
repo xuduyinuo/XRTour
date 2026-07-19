@@ -134,6 +134,41 @@ export interface KnowledgeRelation {
   status: number
 }
 
+export interface KnowledgeGraphCategory {
+  name: string
+}
+
+export interface KnowledgeGraphNode {
+  id: string
+  rawId: number
+  name: string
+  itemType?: string
+  categoryName: string
+  category: number
+  summary?: string
+  tags?: string
+  resourceId?: number
+  status: number
+  symbolSize: number
+}
+
+export interface KnowledgeGraphLink {
+  id: string
+  rawId: number
+  source: string
+  target: string
+  relationType: string
+  relationLabel?: string
+  description?: string
+  status: number
+}
+
+export interface KnowledgeGraph {
+  categories: KnowledgeGraphCategory[]
+  nodes: KnowledgeGraphNode[]
+  links: KnowledgeGraphLink[]
+}
+
 export interface AiChatLog {
   id: number
   sessionId?: string

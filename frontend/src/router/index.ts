@@ -12,6 +12,7 @@ import RouteDetailView from '@/views/public/RouteDetailView.vue'
 import RouteRecommendView from '@/views/public/RouteRecommendView.vue'
 import KnowledgeListView from '@/views/public/KnowledgeListView.vue'
 import KnowledgeDetailView from '@/views/public/KnowledgeDetailView.vue'
+import KnowledgeGraphView from '@/views/public/KnowledgeGraphView.vue'
 import AiChatView from '@/views/public/AiChatView.vue'
 import SearchView from '@/views/public/SearchView.vue'
 import ProfileView from '@/views/public/ProfileView.vue'
@@ -25,6 +26,7 @@ import ResourceManageView from '@/views/admin/ResourceManageView.vue'
 import RouteManageView from '@/views/admin/RouteManageView.vue'
 import KnowledgeManageView from '@/views/admin/KnowledgeManageView.vue'
 import KnowledgeRelationManageView from '@/views/admin/KnowledgeRelationManageView.vue'
+import KnowledgeGraphManageView from '@/views/admin/KnowledgeGraphManageView.vue'
 import AiChatLogView from '@/views/admin/AiChatLogView.vue'
 import AdminProfileView from '@/views/admin/AdminProfileView.vue'
 import ForbiddenView from '@/views/error/ForbiddenView.vue'
@@ -47,6 +49,7 @@ const router = createRouter({
         { path: 'recommend', component: RouteRecommendView },
         { path: 'knowledge', component: KnowledgeListView },
         { path: 'knowledge/:id', component: KnowledgeDetailView },
+        { path: 'knowledge-graph', component: KnowledgeGraphView },
         { path: 'ai', component: AiChatView },
         { path: 'search', component: SearchView },
         { path: 'profile', component: ProfileView, meta: { requiresAuth: true } }
@@ -67,6 +70,7 @@ const router = createRouter({
         { path: 'routes', component: RouteManageView },
         { path: 'knowledge', component: KnowledgeManageView },
         { path: 'knowledge-relations', component: KnowledgeRelationManageView },
+        { path: 'knowledge-graph', component: KnowledgeGraphManageView },
         { path: 'ai-chat-logs', component: AiChatLogView },
         { path: 'profile', component: AdminProfileView }
       ]

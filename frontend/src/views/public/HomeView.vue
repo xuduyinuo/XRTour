@@ -49,6 +49,17 @@
         </article>
       </div>
     </section>
+    <section class="community-section">
+      <div>
+        <p>专题能力</p>
+        <h2>铸牢中华民族共同体意识</h2>
+        <span>以地方民族团结故事、满族非遗体验、研学路线和文旅资源为节点，使用知识图谱展示交流交往交融脉络。</span>
+      </div>
+      <div class="community-actions">
+        <el-button type="primary" @click="$router.push('/knowledge-graph')">查看知识图谱</el-button>
+        <el-button @click="$router.push('/ai?topic=community')">AI 主题问答</el-button>
+      </div>
+    </section>
   </section>
 </template>
 
